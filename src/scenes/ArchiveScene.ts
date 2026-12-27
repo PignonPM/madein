@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { MUSIC, playTrack } from '../audio/tracks';
 import { sfx, unlockAudio } from '../audio/sfx';
 import { CHAPTERS, chapterOf } from '../core/chapters';
-import { PERKS, SHUFFLED, glyphOf, signCost } from '../core/cipher';
+import { FREQUENT, PERKS, SHUFFLED, glyphOf, signCost } from '../core/cipher';
 import { LAYOUTS } from '../core/levels';
 import { PLACES, type Place } from '../core/places';
 import { TALES, taleDone, taleSteps, taleText, type Tale } from '../core/tales';
@@ -11,7 +11,7 @@ import { BRICKS, LETTER, TRACES } from '../core/story';
 import { WALL } from '../core/wall';
 import { WALL_CELL, drawWall } from '../gfx/wall';
 import { playIntro, strikeWall, tell } from './route';
-import { decipher, save } from '../core/save';
+import { bulk, decipher, decipherAll, save } from '../core/save';
 import { COLORS, button, cipherText, panel, setupCamera, text } from '../gfx/ui';
 
 type View = 'signs' | 'places' | 'people' | 'wall';
@@ -100,7 +100,13 @@ export class ArchiveScene extends Phaser.Scene {
     const sign = this.selected;
     const cost = signCost(save.known);
     if (save.known.length === SHUFFLED.length) return;
-    if (!sign) {
+    const lot = bulk();
+    if (!sign && lot.count > 1) {
+      text(this, 120, 322, 'Touche un signe, ou :', { origin: [0.5, 0], align: 'center' });
+      button(this, 344, `Déchiffrer ${lot.count} signes : ${lot.cost}`, () => this.go(() => {
+        if (decipherAll(FREQUENT).length > 0) sfx.win();
+      }), { w: 216 }).label.setTint(COLORS.gold);
+    } else if (!sign) {
       text(this, 120, 350, `Touche un signe.\nLe prochain coûte ${cost}.`, { origin: [0.5, 0], align: 'center' });
     } else if (save.fragments < cost) {
       text(this, 120, 344, `Il faut ${cost} fragment${cost > 1 ? 's' : ''}.\nTermine des niveaux.`, { origin: [0.5, 0], align: 'center', color: COLORS.red });

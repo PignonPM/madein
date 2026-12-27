@@ -7,7 +7,7 @@ import { persist, save } from '../core/save';
 import { COLORS, button, panel, setupCamera, text } from '../gfx/ui';
 
 /** Après une victoire : les familles à garder, puis où aller. Sans elles, c'est l'essai, où tout est ouvert. */
-export interface KitData { offered?: FamilyId[]; then?: (scene: Phaser.Scene) => void }
+export interface KitData { offered?: FamilyId[]; then?: (scene: Phaser.Scene) => void; /** Au passage du portail, toutes les places se remplissent. */ all?: boolean }
 
 type Row = keyof Kit;
 const CELL = 38;
@@ -45,8 +45,8 @@ export class KitScene extends Phaser.Scene {
     this.children.removeAll(true);
     const { offered } = this.given;
     this.add.rectangle(0, 0, 240, 432, 0x120d1c).setOrigin(0);
-    text(this, 120, 20, offered ? 'Garde tes bonus' : 'Essai : acte 2', { origin: [0.5, 0.5], color: COLORS.gold });
-    text(this, 120, 34, offered ? 'Pour l\'acte 2 : 1 de chaque' : 'Tout est ouvert ici', { origin: [0.5, 0.5], color: COLORS.dim });
+    text(this, 120, 20, offered ? (this.given.all ? 'Prépare la descente' : 'Garde tes bonus') : 'Essai : acte 2', { origin: [0.5, 0.5], color: COLORS.gold });
+    text(this, 120, 34, offered ? (this.given.all ? 'Remplis tes 6 places' : 'Pour la descente : 1 de +') : 'Tout est ouvert ici', { origin: [0.5, 0.5], color: COLORS.dim });
     this.slots('pads', 'Raquettes', 48);
     this.slots('balls', 'Balles', 122);
 
@@ -100,7 +100,7 @@ export class KitScene extends Phaser.Scene {
   /** Met une famille à la place choisie. Un second appui la retire. Une famille ne sert qu'une fois par ligne. */
   private put(f: FamilyId): void {
     const { row, i } = this.picked;
-    if (this.given.offered) {
+    if (this.given.offered && !this.given.all) {
       this.kit[row] = [...save.kit[row]];
       this.changed[row] = i;
     } else if (this.kit[row][i] === f) {
@@ -110,7 +110,11 @@ export class KitScene extends Phaser.Scene {
     this.kit[row] = this.kit[row].map((o) => (o === f ? null : o));
     this.kit[row][i] = f;
     // Après une victoire, la raquette choisie, on passe à la balle.
-    if (this.given.offered && row === 'pads' && this.changed.balls === undefined) this.picked = { row: 'balls', i: Math.max(0, this.kit.balls.indexOf(null)) };
+    if (this.given.all) {
+      const next = (r: Row) => this.kit[r].indexOf(null);
+      if (next('pads') >= 0) this.picked = { row: 'pads', i: next('pads') };
+      else if (next('balls') >= 0) this.picked = { row: 'balls', i: next('balls') };
+    } else if (this.given.offered && row === 'pads' && this.changed.balls === undefined) this.picked = { row: 'balls', i: Math.max(0, this.kit.balls.indexOf(null)) };
   }
 
   private keep(): void {

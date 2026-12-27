@@ -20,9 +20,9 @@ Pour jouer sans compte, sur téléphone par exemple : `.github/workflows/pages.y
 
 | | Mobile | PC |
 |---|---|---|
-| Bouger | glisser le doigt | souris, flèches ou Q / D |
+| Bouger | glisser le doigt n'importe où : la raquette suit le mouvement, sans sauter sous le doigt | souris, flèches ou Q / D |
 | Lancer | relâcher | clic ou espace |
-| Coup de raquette | petit geste vif vers le haut, ou second doigt | clic, espace ou flèche du haut, balle en jeu |
+| Coup de raquette | petit geste vif vers le haut, appui bref ou second doigt | clic, espace ou flèche du haut, balle en jeu |
 | Pouvoir (Oeil du dedans) | bouton en bas à droite | clic droit ou E |
 | Lancer un niveau depuis la carte | bouton, ou deux appuis sur l'étape | bouton, ou double clic sur l'étape |
 | Pause | bouton en haut à droite | Échap ou P |
@@ -45,8 +45,12 @@ Pour jouer sans compte, sur téléphone par exemple : `.github/workflows/pages.y
 - **Familles** : onze peuples ou lignées, et les maudites, chacun avec sa mécanique. Deux niveaux dans deux familles ouvrent leur **duo**. Un **talisman** attire sa famille et compte double.
 - **Familles d'une run** : la Forge, celle de la balle choisie, et d'autres tirées au sort, huit en tout. Les maudites se glissent partout.
 - **Choisir ses familles** : au départ de chaque chapitre, on invite une famille, présente derrière une des premières étapes puis plus fréquente. Sur la carte, on relance les familles annoncées contre des boulons (touche R), de plus en plus cher jusqu'à l'étape suivante. Un talisman attire aussi sa famille sur la carte.
-- **Essai de l'acte 2** : depuis le menu, un niveau à quatre raquettes. Un seul geste les déplace toutes, celles d'en face en sens inverse. Les quatre raquettes sont identiques : elles cumulent trois bonus de famille, et les balles trois autres. Le noyau a trois paliers de vie, et le mur se reforme entre deux. Dans l'essai, toutes les familles sont ouvertes (`portal.ts`, `KitScene.ts`, `PortalScene.ts`).
-- **Passage à l'acte 2** : chaque victoire de l'acte 1 garde un bonus de raquette et un de balle, parmi les trois familles les plus avancées de la run. Trois de chaque au plus, ensuite on remplace (`kit` dans la sauvegarde).
+- **Renforts** : quand il reste trois briques ou moins trop tôt (`WAVE_TIME`), un nouveau mur descend, plus solide. Le chapitre 1 en a au plus un, le chapitre 3 jusqu'à six.
+- **Boss** : un coup n'enlève jamais plus de 5 % du noyau et ne saute pas de phase. Entre deux phases, le noyau se protège et le mur repousse. Le Soleil Enterré tombe, puis se relève avec une nouvelle barre de vie.
+- **Quatre actes** : trois victoires contre le Soleil Enterré ouvrent le portail. Chaque acte change la page d'accueil, et les précédents restent jouables. Le bouton « Essais » de l'accueil ouvre tout, il est à retirer avant la sortie.
+- **Acte 2, le puits** : quatre raquettes, un seul geste, dix étages en quatre couches. On choisit une trouvaille à chaque étage. Un échec laisse reprendre à l'entrée de la couche, ou refaire une run de l'acte 1. Chaque victoire de l'acte 1 donne un bonus de raquette et un de balle, trois de chaque au plus.
+- **Acte 3, la fabrique** : un jeu d'attente. 50 000 balles ouvrent l'acte 4, en faire plus rend l'acte 4 plus facile. La fabrique tourne à moitié vitesse en l'absence du joueur, huit heures au plus.
+- **Acte 4, le ciel** : les balles servent de munitions et de vies. Quatre plaques, puis l'oeil. Une défaite rend la moitié du tas.
 - **Rythme** : les balles montent plus vite qu'elles ne descendent (`PACE` et `RISE` dans `world.ts`). Un appui passe le bilan de fin de niveau.
 - **Lisibilité** : chaque famille a sa couleur à l'écran (halo de la balle, éclat des briques, flammes, doses), et son emblème saute de la raquette quand sa façon de jouer agit. Les Horlogers font exception : le voile violet suffit.
 - **Synergies** : 3, 6, 8 puis 9 objets différents d'une même famille, pouvoirs et reliques confondus, ouvrent un palier de plus en plus fort. Le sac montre l'avancée de chaque famille.
@@ -93,16 +97,21 @@ Pour jouer sans compte, sur téléphone par exemple : `.github/workflows/pages.y
   - `meta.ts` : le campement, ses raquettes, ses balles et ses améliorations
   - `powers.ts` : les bonus temporaires
   - `run.ts` : l'état d'une run et l'étal entre les niveaux
+  - `descent.ts` et `portal.ts` : l'acte 2, ses couches, ses trouvailles et la simulation à quatre raquettes
+  - `factory.ts` : l'acte 3, machines, prix et gains
+  - `sky.ts` : l'acte 4, la machine du ciel
   - `cipher.ts` : l'alphabet perdu et ses avantages
   - `save.ts` : la sauvegarde dans le navigateur
-- `src/scenes/` : les écrans Phaser
+- `src/scenes/` : les écrans Phaser. `route.ts` choisit l'écran suivant, `LabScene.ts` est la page Essais
+- `src/input/thumb.ts` : le doigt, partagé par les actes 1, 2 et 4
 - `src/gfx/` : sprites, icônes, signes et interface, dessinés par le code
-- `src/audio/` : bruitages, musique synthétisée des boss (`music.ts`) et morceaux enregistrés (`tracks.ts`). Un morceau reprend là où on l'a quitté
+- `src/audio/` : bruitages, musique synthétisée des boss (`music.ts`) et morceaux enregistrés (`tracks.ts`). Un morceau reprend là où on l'a quitté. L'auteur d'un morceau se prend dans le champ « Author » de sa page d'origine, jamais dans les commentaires
 - `public/music/` : les morceaux, sous licence CC BY ou CC0. Leurs auteurs sont cités dans la page Crédits, tirée de `TRACKS`
 
 ## Régler l'équilibrage
 
 - Solidité, vitesse, filets offerts et boss de chaque chapitre : `CHAPTERS` dans `chapters.ts`.
+- Renforts : `waves` dans `levels.ts`, `WAVE_TIME` dans `world.ts`. Actes 2 à 4 : tableaux en tête de `descent.ts`, `factory.ts` et `sky.ts`. Victoires avant le portail : `PORTAL_WINS`.
 - Coup de raquette, séries et façons de jouer : constantes en tête de `world.ts`.
 - Butins : `draw`, `lootFamily` et `CALLING` dans `run.ts`.
 - Paliers de famille : `TIERS` et `SYNERGIES` dans `synergies.ts`. Une famille doit garder autant d'objets que le dernier palier.

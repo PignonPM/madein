@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
 import { newRun, type Phase, type RunState } from '../core/run';
+import { FLOORS, kitOf, newDescent } from '../core/descent';
 import { currentGear, persist, save } from '../core/save';
-import type { Page } from '../core/story';
+import { FAMILIES, type FamilyId } from '../core/families';
+import { PORTAL, type Page } from '../core/story';
 import type { IntroData } from './IntroScene';
 import type { StoryData } from './StoryScene';
 
@@ -26,6 +28,29 @@ export function startRun(scene: Phaser.Scene): void {
       s.scene.start('Map', { run: run() });
     });
   }
+}
+
+/** Ouvre la descente là où elle en est, ou une nouvelle. */
+export function enterDescent(scene: Phaser.Scene): void {
+  if (!save.crossed) {
+    save.crossed = true;
+    persist();
+    // Les victoires d'avant cette version n'ont pas laissé de marques : toutes les familles sont alors proposées.
+    const offered = save.marks.length > 0 ? save.marks : (Object.keys(FAMILIES) as FamilyId[]);
+    tell(scene, PORTAL, (s) => s.scene.start('Kit', { offered, all: true, then: enterDescent }), 'Un passage');
+    return;
+  }
+  if (!save.descent) {
+    save.descent = newDescent(Math.floor(Math.random() * 2 ** 31), save.kit);
+    persist();
+  }
+  scene.scene.start('Descent', { mode: 'camp' });
+}
+
+/** Lance l'étage en cours de la descente. */
+export function playFloor(scene: Phaser.Scene): void {
+  const d = save.descent!;
+  scene.scene.start('Portal', { kit: kitOf(d, save.kit), depth: FLOORS[d.floor].depth });
 }
 
 /** Joue la cinématique de début, puis passe à la suite. */

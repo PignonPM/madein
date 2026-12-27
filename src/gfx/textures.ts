@@ -113,6 +113,7 @@ const OBJECTS: Record<Look | 'shell-shut' | Exclude<Brick['kind'], 'normal' | 'e
 const CORES: Record<string, { h: number; tones: Tones; detail: string }> = {
   'core-reine': { h: 30, tones: ['#ffc0de', '#b0487f', '#5a1f45'], detail: 'M3,3,54,24 m8,4,12,8 m40,4,12,8 m24,2,12,8 w11,5,6,6 k13,7,3,3 w43,5,6,6 k44,7,3,3 w27,3,6,6 k29,5,3,3 k7,15,46,11 R9,18,42,6 w11,15,4,4 w19,15,4,3 w27,15,4,5 w35,15,4,3 w43,15,4,4 w15,23,4,3 w31,22,4,4 w46,23,4,3' },
   'core-soleil': { h: 30, tones: ['#fff6e0', '#59606e', '#22222e'], detail: 'k3,3,54,24 O5,4,50,22 o9,5,42,20 y14,6,32,18 w20,8,20,14 l24,10,12,10 k28,13,4,4 L23,8,5,4 L32,8,5,4 L27,18,6,4 k3,14,8,2 k49,14,8,2' },
+  'core-noir': { h: 30, tones: ['#ffd75e', '#17110f', '#e8702a'], detail: 'k1,1,58,28 O6,2,48,26 R9,3,42,24 k12,4,36,22 w22,11,16,8 y24,11,12,8 k28,10,4,10 O6,13,4,3 O50,13,4,3 R20,5,20,1 R20,24,20,1' },
 };
 
 const LOOKS = Object.fromEntries(Object.values(PLACES).flatMap((p) => p.looks.map((l) => [l, true])));
@@ -552,6 +553,7 @@ function effects(scene: Phaser.Scene): void {
   // Les bonus tombent dans une caisse dorée, les malus dans un cadre rouge barré.
   make(scene, 'crate', 18, 18, (c) => rects(c, 'k1,0,16,18 k0,1,18,16 y1,1,16,16 x2,2,14,14 w1,1,16,1', { ...PALETTE, x: '#2a4a4c' }));
   make(scene, 'sheet', 13, 15, (c) => rects(c, 'k0,0,13,15 r1,1,11,13 w3,3,7,9 r4,4,1,2 r8,4,1,2 r5,5,3,2 r6,7,1,1 r5,8,3,1 r4,9,1,2 r8,9,1,2 r5,8,1,2 r7,8,1,2', PALETTE));
+  make(scene, 'seed', 17, 17, (c) => rects(c, 'k5,0,7,17 k2,2,13,13 k0,5,17,7 l5,1,7,15 l3,3,11,11 l1,6,15,5 M4,4,9,9 m5,4,6,6 w6,5,2,2 k7,8,4,4 y8,9,2,2', PALETTE));
   make(scene, 'mold', 13, 13, (c) => rects(c, 'k3,0,7,13 k0,3,13,7 k1,1,11,11 r2,1,9,11 r1,2,11,9 M3,2,7,9 M2,3,9,7 m4,3,4,4 w5,4,1,1 l8,7,2,2 l4,8,1,1', PALETTE));
   make(scene, 'drum', 18, 24, (c) =>
     rects(c, 'k0,0,18,24 a1,1,16,22 b2,1,3,22 d14,1,3,22 d1,1,16,1 d1,8,16,1 d1,15,16,1 d1,22,16,1 y5,4,2,2 y10,11,2,2 o6,18,3,2', {

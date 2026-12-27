@@ -21,6 +21,9 @@ export interface Layout {
   belts?: Readonly<Record<number, 1 | -1>>;
 }
 
+/** Un mur de renfort : ses rangées et sa solidité. */
+export interface Wave { rows: readonly string[]; hpScale: number }
+
 export interface LevelDef {
   place: Place;
   rows: string[];
@@ -30,6 +33,8 @@ export interface LevelDef {
   hpScale: number;
   /** Balles sauvées d'office au début du niveau. */
   shields: number;
+  /** Renforts : si le mur tombe vite, un autre descend. */
+  waves?: readonly Wave[];
   /** Le boss bouge, attaque, et tombe avec son coeur. */
   boss: BossDef | null;
 }
@@ -593,6 +598,14 @@ function sprinkle(rows: string[], symbol: string, count: number, rng: Rng): stri
   return grid.map((r) => r.join(''));
 }
 
+/** Renforts au plus, selon le chapitre. Les trois premières étapes de la run n'en ont pas. */
+const waveCount = (chapter: number, row: number): number => (chapter === 1 ? (row < 3 ? 0 : 1) : chapter === 2 ? 3 : 6);
+/** Chaque renfort est plus solide que le mur d'avant. */
+const WAVE_GROWTH = 1.35;
+
+/** Les premières rangées d'un autre lieu, sans ce qui ne casse pas ni ce qui bloque. */
+const waveRows = (rows: readonly string[]): string[] => rows.slice(0, 6).map((r) => r.replace(/[^1-4BCTMRWSF.]/g, '2'));
+
 export function buildLevel(seed: number, row: number, col: number, placeId: string, elite: EliteId | null = null): LevelDef {
   const rng = new Rng(deriveSeed(seed, row, `level${col}`));
   // Un même lieu a plusieurs visages.
@@ -606,6 +619,7 @@ export function buildLevel(seed: number, row: number, col: number, placeId: stri
   if (elite === 'aimante') rows = sprinkle(rows, 'A', 4, rng);
   if (elite === 'garde') rows = sprinkle(rows, 'G', 5, rng);
   const { hp: solid, ballSpeed, shields } = chapterOf(layout.chapter);
+  const others = LAYOUTS.filter((l) => l.chapter === layout.chapter && l !== layout);
   const at = (list: readonly number[]) => list[Math.min(row, list.length - 1)];
   const hp = elite === 'blinde' ? 1.7 : elite ? 1.3 : 1;
   return {
@@ -614,6 +628,7 @@ export function buildLevel(seed: number, row: number, col: number, placeId: stri
     belts,
     ballSpeed: at(ballSpeed) * (elite === 'presse' ? 1.25 : 1),
     hpScale: at(solid) * hp,
+    waves: Array.from({ length: waveCount(layout.chapter, row) + (elite ? 1 : 0) }, (_, i) => ({ rows: waveRows(rng.pick(others).rows), hpScale: at(solid) * hp * WAVE_GROWTH ** (i + 1) })),
     shields: at(shields),
     boss: null,
   };

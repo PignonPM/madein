@@ -23,7 +23,8 @@ export class WorkshopScene extends Phaser.Scene {
     super('Workshop');
   }
 
-  create(): void {
+  create({ tab }: { tab?: Tab } = {}): void {
+    this.tab = tab ?? this.tab;
     this.picked = { paddle: save.paddle, ball: save.ball, craft: CRAFTS[0].id };
     this.busy = false;
     setupCamera(this);

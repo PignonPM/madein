@@ -91,9 +91,9 @@ const CRIT = ['yeux', 'm-borgne', 'd-synapse', 'd-extase', 'd-oeilvert'];
 export const UPGRADES: readonly Upgrade[] = [
   // --- Saint Courant : la foudre ---
   power('courant', 'grillepain', 5, 'commun', 'Choc foudroyant', "Un choc de balle a {20} % de chance d'appeler la foudre.", 'Deux fentes, et un choc quand on y touche.'),
-  power('courant', 'antenne', 3, 'commun', 'Renvoi foudroyant', 'Chaque renvoi appelle la foudre {2} fois.', 'Une tige de fer qui attire l\'orage.'),
-  power('courant', 'television', 3, 'rare', 'Orage', 'La foudre tombe {3} fois toutes les 4 s.', 'Le ciel gronde quand on l\'appelle.'),
-  power('courant', 'psaume', 3, 'rare', 'Psaume du Fil', 'La foudre tombe {3} fois à chaque série de 10.', 'Un chant pour appeler l\'éclair.'),
+  power('courant', 'antenne', 5, 'commun', 'Renvoi foudroyant', 'Chaque renvoi appelle la foudre {2} fois.', 'Une tige de fer qui attire l\'orage.'),
+  power('courant', 'television', 5, 'rare', 'Orage', 'La foudre tombe {3} fois toutes les 4 s.', 'Le ciel gronde quand on l\'appelle.'),
+  power('courant', 'psaume', 5, 'rare', 'Psaume du Fil', 'La foudre tombe {3} fois à chaque série de 10.', 'Un chant pour appeler l\'éclair.'),
   relic('courant', 'multiprise', 'rare', 'Multiprise', 'La foudre touche 2 briques de plus.', 'Six prises sur une seule boîte.', { needs: ARC }),
   relic('courant', 'batterie', 'rare', 'Batterie', 'La foudre fait 4 dégâts de plus.', 'Une boîte lourde, prise dans un char. Elle pique.', { needs: ARC }),
   power('courant', 'dynamo', 3, 'commun', 'Écho du Fil', "Un éclair a {20} % de chance d'en appeler un autre.", 'Un éclair en réveille un autre.', { needs: ARC }),
@@ -101,89 +101,89 @@ export const UPGRADES: readonly Upgrade[] = [
 
   // --- Les Brûleurs : le feu et les explosions ---
   power('brasier', 'jerrican', 3, 'commun', 'Choc ardent', 'Un choc de balle a {30} % de chance de mettre le feu.', 'L\'eau qui brûle. Elle fait avancer les chars.'),
-  power('brasier', 'microondes', 4, 'commun', 'Briques volatiles', "Une brique cassée a {12} % de chance de faire une explosion.", 'Allumer, puis courir se cacher.'),
+  power('brasier', 'microondes', 6, 'commun', 'Briques volatiles', "Une brique cassée a {12} % de chance de faire une explosion.", 'Allumer, puis courir se cacher.'),
   power('brasier', 'turbo', 4, 'commun', 'Balle furieuse', 'Balle : +{1} dégât, mais {10} % plus rapide.', 'Plus elle chauffe, plus elle file.'),
-  power('brasier', 'peinture', 3, 'commun', 'Rage', 'Série de 8 : +{1} dégât par choc. Série de 16 : +{2}.', 'Les Brûleurs crient avant de foncer.'),
+  power('brasier', 'peinture', 5, 'commun', 'Rage', 'Série de 8 : +{1} dégât par choc. Série de 16 : +{2}.', 'Les Brûleurs crient avant de foncer.'),
   relic('brasier', 'pneu', 'rare', 'Pneu', 'Le feu brûle 3 fois plus fort et se propage.', 'Il brûle longtemps, avec une fumée noire.', { needs: FIRE }),
   relic('brasier', 'moteur', 'rare', 'Moteur', 'Une explosion fait 6 dégâts de plus.', 'Le coeur d\'un char. Il gronde encore.', { needs: BLAST }),
-  power('brasier', 'briquet', 3, 'commun', 'Départ de feu', '{2} briques prennent feu toutes les 5 s.', 'Une petite flamme qui tient dans la main.'),
+  power('brasier', 'briquet', 5, 'commun', 'Départ de feu', '{2} briques prennent feu toutes les 5 s.', 'Une petite flamme qui tient dans la main.'),
   relic('brasier', 'extincteur', 'rare', 'Extincteur', 'Une brique en feu qui casse enflamme ses voisines.', 'Une bouteille rouge, vide depuis longtemps.', { needs: FIRE }),
 
   // --- La Souche : les spores et les balles en plus ---
-  power('souche', 'frigo', 4, 'commun', 'Semailles', 'Une brique cassée a {12} % de chance de lâcher une spore.', 'Chaque brique cassée est un champ à semer.'),
+  power('souche', 'frigo', 6, 'commun', 'Semailles', 'Une brique cassée a {12} % de chance de lâcher une spore.', 'Chaque brique cassée est un champ à semer.'),
   power('souche', 'moquette', 3, 'commun', 'Mousse', 'Un filet repousse toutes les {14/} s.', 'Une mousse épaisse qui repousse seule.', { more: 'Trois filets au maximum en même temps.' }),
-  power('souche', 'lavelinge', 3, 'rare', 'Balle jumelle', 'Une de tes balles se dédouble toutes les {8/} s.', 'Une balle entre, deux balles sortent.'),
-  power('souche', 'levain', 2, 'rare', 'Levain sacré', 'Une balle perdue renaît en {2} spores.', 'Une pâte vivante. Elle gonfle toute seule.'),
+  power('souche', 'lavelinge', 4, 'rare', 'Balle jumelle', 'Une de tes balles se dédouble toutes les {8/} s.', 'Une balle entre, deux balles sortent.'),
+  power('souche', 'levain', 4, 'rare', 'Levain sacré', 'Une balle perdue renaît en {2} spores.', 'Une pâte vivante. Elle gonfle toute seule.'),
   relic('souche', 'brosse', 'rare', 'Brosse à dents', 'Une spore fait 4 dégâts de plus.', 'Une petite brosse, pour frotter les champignons.', { needs: SPORE }),
   relic('souche', 'plastique', 'epique', 'Boîte plastique', 'Tu lances une balle de plus.', 'Une boîte légère qui ne s\'abîme jamais.', { more: 'Elle est là au début du niveau et après chaque vie perdue.' }),
-  power('souche', 'bouture', 3, 'commun', 'Semis', 'Chaque balle que tu lances part avec {2} spores.', 'Une poignée de graines avant de lancer.'),
+  power('souche', 'bouture', 5, 'commun', 'Semis', 'Chaque balle que tu lances part avec {2} spores.', 'Une poignée de graines avant de lancer.'),
   relic('souche', 'arrosoir', 'rare', 'Arrosoir', 'Une spore perdue sur 2 remonte.', 'Un long bec percé de petits trous.', { needs: SPORE }),
 
   // --- Les Copistes : les tirs ---
-  power('atelier', 'agrafeuse', 4, 'commun', 'Renvoi tireur', 'Chaque renvoi lance {2} tirs.', 'Une petite pince qui crache du fer.'),
-  power('atelier', 'enluminure', 3, 'commun', 'Tir doré', 'Un tir a {20} % de chance de faire le triple de dégâts.', 'Les Copistes gardent l\'or pour les beaux signes.', { needs: SHOT }),
-  power('atelier', 'imprimante', 4, 'rare', 'Tir continu', 'La raquette tire toute seule : un tir toutes les {0.8/} s.', 'Une machine qui crache sans jamais s\'arrêter.'),
+  power('atelier', 'agrafeuse', 6, 'commun', 'Renvoi tireur', 'Chaque renvoi lance {2} tirs.', 'Une petite pince qui crache du fer.'),
+  power('atelier', 'enluminure', 5, 'commun', 'Tir doré', 'Un tir a {20} % de chance de faire le triple de dégâts.', 'Les Copistes gardent l\'or pour les beaux signes.', { needs: SHOT }),
+  power('atelier', 'imprimante', 6, 'rare', 'Tir continu', 'La raquette tire toute seule : un tir toutes les {0.8/} s.', 'Une machine qui crache sans jamais s\'arrêter.'),
   relic('atelier', 'toner', 'rare', 'Toner', 'Un tir fait 4 dégâts de plus.', 'Une poudre noire qui tache tout.', { needs: SHOT }),
   relic('atelier', 'aspirateur', 'rare', 'Aspirateur', 'Un robot renvoie les balles que tu rates.', 'Une bête ronde qui ramasse tout par terre.'),
   relic('atelier', 'perceuse', 'epique', 'Perceuse', 'Balles et tirs traversent 2 briques cassées.', 'Elle tourne, et elle fait des trous.', { more: "Une balle qui casse une brique continue tout droit au lieu de rebondir. Compteur remis à neuf à chaque renvoi." }),
-  power('atelier', 'salve', 3, 'rare', 'Salve', '{5} tirs partent ensemble toutes les 6 s.', 'Tous les moines tirent en même temps.'),
+  power('atelier', 'salve', 5, 'rare', 'Salve', '{5} tirs partent ensemble toutes les 6 s.', 'Tous les moines tirent en même temps.'),
   relic('atelier', 'tampon', 'epique', 'Tampon', 'Chaque tir part en double.', 'Il laisse la même marque à chaque coup.', { needs: SHOT }),
 
   // --- Le Comptoir : les boulons ---
   power('comptoir', 'parcmetre', 4, 'commun', 'Briques payantes', '{12} % de briques de plus lâchent un boulon.', 'Certains murs cachent des boulons.'),
-  power('comptoir', 'caisse', 4, 'commun', 'Gros boulons', 'Un boulon ramassé vaut {30} % de plus.', 'Un bon marchand compte toujours deux fois.'),
+  power('comptoir', 'caisse', 5, 'commun', 'Gros boulons', 'Un boulon ramassé vaut {30} % de plus.', 'Un bon marchand compte toujours deux fois.'),
   power('comptoir', 'ticket', 3, 'commun', 'Bonne fortune', '{7} % de briques de plus lâchent un bonus.', 'On le gratte, et on espère gagner.'),
-  power('comptoir', 'carte', 3, 'rare', 'Frappe de riche', '+{1} dégât par choc, pour chaque lot de 40 boulons.', 'Plus la bourse est lourde, plus on frappe fort.'),
+  power('comptoir', 'carte', 5, 'rare', 'Frappe de riche', '+{1} dégât par choc, pour chaque lot de 40 boulons.', 'Plus la bourse est lourde, plus on frappe fort.'),
   relic('comptoir', 'pointeuse', 'rare', 'Pointeuse', '+20 boulons après chaque combat.', 'On tape dessus, elle sonne et elle s\'ouvre.'),
   relic('comptoir', 'tirelire', 'rare', 'Tirelire', 'Après un combat, tes boulons rapportent 30 %.', 'Un cochon creux, avec une fente sur le dos.', { more: '40 boulons au maximum à chaque fois.' }),
   relic('comptoir', 'fidelite', 'rare', 'Carte fidélité', '1 relance gratuite après chaque combat.', 'Dix cases à remplir. La dernière est gratuite.', { more: 'Elle marche aussi au marché.' }),
   relic('comptoir', 'troc', 'rare', 'Poignée de main', 'Au marché, tout coûte 30 % de moins.', 'Un marché conclu ne se discute plus.', { folk: true }),
 
   // --- Clergé d'Atome : les doses et les bombes ---
-  power('atome', 'montre', 3, 'commun', 'Choc irradiant', 'Un choc de balle pose {1} dose sur la brique.', 'La balle laisse une tache verte qui brille.'),
-  power('atome', 'bapteme', 3, 'commun', 'Baptême tiède', 'Au début du niveau, chaque brique a {1} dose.', 'Le Clergé arrose tout d\'eau qui brille.'),
+  power('atome', 'montre', 5, 'commun', 'Choc irradiant', 'Un choc de balle pose {1} dose sur la brique.', 'La balle laisse une tache verte qui brille.'),
+  power('atome', 'bapteme', 4, 'commun', 'Baptême tiède', 'Au début du niveau, chaque brique a {1} dose.', 'Le Clergé arrose tout d\'eau qui brille.'),
   power('atome', 'chat', 2, 'rare', 'Contagion', 'Une brique cassée passe {50} % de ses doses à ses voisines.', 'La lueur passe d\'une brique à l\'autre.', { needs: RAD }),
-  power('atome', 'reacteur', 3, 'epique', 'Bombe du Clergé', 'Une bombe tombe sur une brique toutes les {14/} s.', 'L\'arme secrète du Clergé d\'Atome.'),
+  power('atome', 'reacteur', 5, 'epique', 'Bombe du Clergé', 'Une bombe tombe sur une brique toutes les {14/} s.', 'L\'arme secrète du Clergé d\'Atome.'),
   relic('atome', 'urane', 'rare', "Verre d'urane", 'Une brique peut porter 5 doses de plus.', 'Un beau verre qui brille la nuit.', { needs: RAD }),
   relic('atome', 'iode', 'epique', 'Iode', 'Les bombes font 2 fois plus de dégâts.', 'Une petite pilule. Le Clergé en garde sur lui.', { needs: ['reacteur', 'fut'] }),
   relic('atome', 'fut', 'mythe', 'Fût jaune', 'Une brique pleine de doses saute comme une bombe.', 'Un tonneau jaune avec un trèfle noir. Danger.', { needs: RAD }),
   relic('atome', 'geiger', 'rare', 'Compteur Geiger', 'Pose 1 dose sur 3 briques toutes les 2 s.', 'Une boîte qui crépite près de ce qui brille.'),
 
   // --- La Forge : la balle et la raquette ---
-  power('forge', 'boule', 3, 'commun', 'Boule lourde', 'Balle plus grosse. +{1} dégât par choc.', 'Un coeur de plomb dans une peau de cuir.'),
-  power('forge', 'ressort', 4, 'commun', 'Coup de fouet', 'Le premier choc après un renvoi fait +{3} dégâts.', 'Tout est dans le poignet.'),
+  power('forge', 'boule', 4, 'commun', 'Boule lourde', 'Balle plus grosse. +{1} dégât par choc.', 'Un coeur de plomb dans une peau de cuir.'),
+  power('forge', 'ressort', 6, 'commun', 'Coup de fouet', 'Le premier choc après un renvoi fait +{3} dégâts.', 'Tout est dans le poignet.'),
   power('forge', 'parechocs', 4, 'commun', 'Raquette large', 'Ta raquette est {15} % plus large.', 'Une longue pièce prise sur une bête de fer.'),
   power('forge', 'bord', 3, 'commun', 'Bord tranchant', 'Renvoi avec le bord : la balle traverse {2} briques.', 'Un bord aiguisé à la pierre.', { more: "Il faut qu'elle les casse pour les traverser. Le bord, c'est le dernier cinquième de la raquette, de chaque côté." }),
-  power('forge', 'clous', 3, 'rare', 'Boule à clous', 'Un choc blesse aussi {1} voisine, à moitié.', 'Chaque enfant du village y plante un clou.', { more: 'La voisine subit la moitié des dégâts du choc.' }),
-  power('forge', 'toupie', 3, 'rare', 'Ricochet', 'Par mur touché : +{1} dégât, perdu au renvoi.', 'Elle prend de la force sur chaque mur.', { more: 'Trois murs comptés au maximum entre deux renvois.' }),
+  power('forge', 'clous', 5, 'rare', 'Boule à clous', 'Un choc blesse aussi {1} voisine, à moitié.', 'Chaque enfant du village y plante un clou.', { more: 'La voisine subit la moitié des dégâts du choc.' }),
+  power('forge', 'toupie', 5, 'rare', 'Ricochet', 'Par mur touché : +{1} dégât, perdu au renvoi.', 'Elle prend de la force sur chaque mur.', { more: 'Trois murs comptés au maximum entre deux renvois.' }),
   relic('forge', 'comete', 'mythe', 'Balle-comète', 'Les dégâts de tes balles sont doublés.', 'Une pierre tombée du ciel, bien polie.', { folk: true }),
   relic('forge', 'enclume', 'epique', 'Poing de fonte', '1 choc sur 8 fait 5 fois plus de dégâts.', 'Un poing énorme, coulé d\'un seul bloc.', { folk: true }),
 
   // --- Les Horlogers : le temps ---
   power('horloge', 'reveil', 3, 'commun', 'Chute lente', 'Près de ta raquette, la balle va {15} % moins vite.', 'Le temps ralentit quand on se concentre.'),
   power('horloge', 'sablier', 3, 'rare', 'Temps lent', 'Toutes les {22|13|10} s, tout va 2 fois moins vite, 4 s.', 'Du sable dans du verre. On regarde, et tout ralentit.', { more: 'Tes tirs, tes orages et ta raquette gardent leur vitesse.' }),
-  power('horloge', 'chrono', 3, 'rare', 'Temps rapide', 'Série de 10 : minuteries {2+1} fois plus vives, 4 s.', 'Le coeur bat plus vite, et tout s\'accélère.', { more: 'Tes balles vont aussi 30 % plus vite.' }),
+  power('horloge', 'chrono', 4, 'rare', 'Temps rapide', 'Série de 10 : minuteries {2+1} fois plus vives, 4 s.', 'Le coeur bat plus vite, et tout s\'accélère.', { more: 'Tes balles vont aussi 30 % plus vite.' }),
   relic('horloge', 'metronome', 'rare', 'Métronome', 'Tes minuteries vont 50 % plus vite.', 'Une tige qui bat toujours au même rythme.', { needs: TIMERS }),
   relic('horloge', 'agenda', 'rare', 'Agenda', 'La surchauffe commence 25 s plus tôt.', 'Un livre plein de petites cases à remplir.'),
   relic('horloge', 'coucou', 'mythe', 'Coucou', 'Une fois par niveau, ta dernière balle revient.', 'Un oiseau de bois qui sort quand ça sonne.'),
-  power('horloge', 'avance', 3, 'commun', "Heure d'avance", 'Tes minuteries vont {15} % plus vite.', 'Les Horlogers sont toujours en avance.', { needs: TIMERS }),
+  power('horloge', 'avance', 5, 'commun', "Heure d'avance", 'Tes minuteries vont {15} % plus vite.', 'Les Horlogers sont toujours en avance.', { needs: TIMERS }),
   relic('horloge', 'minuteur', 'rare', 'Minuteur', 'Au début du niveau, toutes tes minuteries sonnent.', 'Un oeuf qui sonne quand on le tourne.', { needs: TIMERS }),
 
   // --- Mutations : le corps ---
-  power('chair', 'yeux', 3, 'commun', 'Oeil en trop', 'Montre où la balle va tomber. {10} % de coups triples.', 'Un troisième oeil, au milieu du front.'),
+  power('chair', 'yeux', 5, 'commun', 'Oeil en trop', 'Montre où la balle va tomber. {10} % de coups triples.', 'Un troisième oeil, au milieu du front.'),
   power('chair', 'bras', 2, 'rare', 'Bras de plus', '{1} petite raquette de plus, tenue plus haut.', 'Un bras a poussé. Il tient bien une raquette.'),
   power('chair', 'ventouse', 1, 'rare', 'Paume collante', 'La balle colle à la raquette. Lance-la quand tu veux.', 'Une main qui colle à tout ce qu\'elle touche.', { more: 'Relâche le doigt, clique ou appuie sur espace. Elle part seule après 2,5 s.' }),
   relic('chair', 'coeur', 'epique', 'Second coeur', '+1 vie et +1 défibrillateur, tout de suite.', 'L\'un s\'arrête, l\'autre prend la suite.', { folk: true }),
   power('chair', 'peau', 1, 'commun', 'Peau dure', 'Papier et moisissure ne te gênent plus : +3 boulons.', 'Une peau épaisse comme du cuir.'),
 
-  power('chair', 'griffes', 3, 'rare', 'Griffes', 'Un coup triple blesse aussi {2} voisines, à moitié.', 'Elles poussent plus vite qu\'on ne les coupe.', { needs: CRIT }),
+  power('chair', 'griffes', 5, 'rare', 'Griffes', 'Un coup triple blesse aussi {2} voisines, à moitié.', 'Elles poussent plus vite qu\'on ne les coupe.', { needs: CRIT }),
   relic('chair', 'estomac', 'epique', 'Second estomac', 'Un bonus attrapé compte double.', 'Toujours faim, même après la soupe.', { folk: true }),
-  power('chair', 'colere', 3, 'rare', 'Coup de sang', 'Vie perdue : dégâts de tes balles doublés pendant {10} s.', 'Le coeur s\'emballe, et le bras aussi.'),
+  power('chair', 'colere', 4, 'rare', 'Coup de sang', 'Vie perdue : dégâts de tes balles doublés pendant {10} s.', 'Le coeur s\'emballe, et le bras aussi.'),
 
   // --- Les Passe-murs : les balles fantômes et les pouvoirs psychiques ---
-  power('spectre', 'drap', 3, 'commun', 'Balle fantôme', 'Un renvoi a {15} % de chance de rendre ta balle fantôme.', 'On la voit à peine. Le mur ne la voit pas du tout.'),
+  power('spectre', 'drap', 5, 'commun', 'Balle fantôme', 'Un renvoi a {15} % de chance de rendre ta balle fantôme.', 'On la voit à peine. Le mur ne la voit pas du tout.'),
   power('spectre', 'courbe', 3, 'commun', 'Balle courbe', 'La balle qui monte tourne vers ta raquette. Force {1}.', 'Tu tends la main, et la balle tourne.'),
-  power('spectre', 'frappeur', 3, 'commun', 'Esprit frappeur', 'Un esprit frappe {2} briques toutes les 3 s.', 'La nuit, quelqu\'un tape dans les murs.'),
+  power('spectre', 'frappeur', 6, 'commun', 'Esprit frappeur', 'Un esprit frappe {2} briques toutes les 3 s.', 'La nuit, quelqu\'un tape dans les murs.'),
   power('spectre', 'voix', 3, 'rare', 'Voix des murs', 'Série de {20|15|10} : toutes tes balles deviennent fantômes.', 'Les briques murmurent quand on les casse.'),
   power('spectre', 'oeil', 3, 'epique', 'Oeil du dedans', "Fige le temps {2+0.5} s. Touche l'oeil, ou clic droit.", 'Tu fermes les yeux, et tout s\'arrête.', { more: "L'oeil est en bas à droite. Avec un clavier : touche E. Il se recharge en 16 s. Tes tirs et ta raquette bougent encore." }),
   relic('spectre', 'voile', 'rare', 'Voile blanc', 'Une balle fantôme fait 2 fois plus de dégâts.', 'Un drap troué à la place des yeux.', { folk: true, needs: GHOST }),
@@ -191,9 +191,9 @@ export const UPGRADES: readonly Upgrade[] = [
   relic('spectre', 'esprit', 'mythe', 'Crâne bavard', '1 balle perdue sur 3 remonte toute seule.', 'Il crie "Non !" quand une balle tombe.', { folk: true }),
 
   // --- Le Bounce : la foi du peuple actuel ---
-  power('rebond', 'litanie', 3, 'commun', 'Litanie', 'Ta ferveur peut monter {5} points plus haut.', '"Elle part, elle revient." On le chante en jouant.', { more: 'Ferveur : chaque renvoi en donne 1, et chaque point ajoute 10 % de dégâts à tes balles.' }),
-  power('rebond', 'tambour', 3, 'commun', 'Tambour de peau', 'Un renvoi au centre de la raquette frappe {3} briques.', 'On le frappe avant chaque lancer.', { more: "Une onde les touche, où qu'elles soient." }),
-  power('rebond', 'offrande', 3, 'commun', 'Offrande', 'Un bonus attrapé envoie une onde sur {6} briques.', 'Tout ce qui tombe du mur est un cadeau.'),
+  power('rebond', 'litanie', 5, 'commun', 'Litanie', 'Ta ferveur peut monter {5} points plus haut.', '"Elle part, elle revient." On le chante en jouant.', { more: 'Ferveur : chaque renvoi en donne 1, et chaque point ajoute 10 % de dégâts à tes balles.' }),
+  power('rebond', 'tambour', 5, 'commun', 'Tambour de peau', 'Un renvoi au centre de la raquette frappe {3} briques.', 'On le frappe avant chaque lancer.', { more: "Une onde les touche, où qu'elles soient." }),
+  power('rebond', 'offrande', 5, 'commun', 'Offrande', 'Un bonus attrapé envoie une onde sur {6} briques.', 'Tout ce qui tombe du mur est un cadeau.'),
   power('rebond', 'procession', 3, 'rare', 'Procession', 'Tous les {12|9|6} renvois, ta balle se dédouble.', 'Tout le village suit la balle en marchant.'),
   relic('rebond', 'encensoir', 'rare', 'Encensoir', 'Ta ferveur monte 2 fois plus vite.', 'Il brûle des herbes, et la fumée monte.', { folk: true }),
   relic('rebond', 'gong', 'rare', "Gong de l'aube", 'Toutes les 8 s, une onde frappe 8 briques.', 'Il sonne au lever du soleil.', { folk: true }),
@@ -436,7 +436,9 @@ function weightOf(u: Upgrade, owned: Owned, luck: number): number {
   const rush = owned[u.id] || n < 4 ? 1 : n < 6 ? 2.5 : 5;
   // Les maudites restent des surprises tant qu'on n'y a pas goûté.
   const shy = u.families[0] === 'maudit' ? 0.35 : 1;
-  return shy * r.weight * (1 + r.luck * luck) * (1 + 0.5 * Math.min(5, familyRank(owned, u.families[0]))) * pull * rush;
+  // Un pouvoir déjà pris revient plus souvent : on le fait monter plutôt que d'en empiler d'autres.
+  const again = owned[u.id] ? 1.7 : 1;
+  return shy * again * r.weight * (1 + r.luck * luck) * (1 + 0.5 * Math.min(5, familyRank(owned, u.families[0]))) * pull * rush;
 }
 
 export interface DrawOptions {
@@ -496,7 +498,7 @@ function baseStats(owned: Owned) {
     anvil: has('enclume'),
     serveBalls: 1 + n('plastique') + 2 * n('m-jumeau'),
     pierce: 2 * n('perceuse'),
-    dropChance: 0.18 + 0.07 * n('ticket'),
+    dropChance: 0.13 + 0.07 * n('ticket'),
     noDrops: cursedBy('m-borgne'),
     noShield: cursedBy('m-jumeau'),
     ballTax: cursedBy('m-dent') ? 3 : 0,
@@ -537,7 +539,7 @@ function baseStats(owned: Owned) {
     twinShot: has('tampon'),
     robots: n('aspirateur'),
 
-    coinChance: 0.4 + 0.12 * n('parcmetre'),
+    coinChance: 0.3 + 0.12 * n('parcmetre'),
     coinValue: (1 + 0.3 * n('caisse')) * (has('m-soif') ? 2 : 1),
     /** Dégâts par lot de 40 boulons, puis par lot de 10. */
     richDamage: n('carte'),

@@ -12,14 +12,15 @@ import { MAP_ROWS } from '../core/map';
 import { skyAt } from '../core/chapters';
 import { bestFamilies, currentLevel, currentNode, isBoss, isFinal, maxLives, openShop, recordFight, revive, scoreLevel, seedOf, statsOf, type RunState } from '../core/run';
 import { clock } from '../core/score';
-import { discover, endRun, persist, save } from '../core/save';
-import { BEAM_HALF, EYE_COOLDOWN, JAM_TIME, World, type Brick, type Source, type WorldEvent } from '../core/world';
+import { PORTAL_WINS, discover, endRun, openAct, persist, save } from '../core/save';
+import { BEAM_HALF, EYE_COOLDOWN, JAM_TIME, SLEEP_TIME, World, type Brick, type Source, type WorldEvent } from '../core/world';
 import { brickColor, brickTexture } from '../gfx/textures';
 import { showBag, showHelp } from '../gfx/details';
 import { COLORS, button, cipherText, coins, reducedMotion, revives, setupCamera, text } from '../gfx/ui';
-import { AFTER_BOSS, DEFEAT, TRACES } from '../core/story';
+import { AFTER_BOSS, DEFEAT, OMENS, TOUR, TRACES } from '../core/story';
 import { wrap } from '../core/wrap';
-import { strikeWall, tell } from './route';
+import { Thumb } from '../input/thumb';
+import { enterDescent, strikeWall, tell } from './route';
 
 const KEYBOARD_SPEED = 280;
 /** Nombre d'étapes accompagnées de conseils. */
@@ -27,8 +28,8 @@ const COACHED_ROWS = 3;
 /** Vitesse du ralenti, et sa durée totale par niveau en secondes. */
 const SLOW_MOTION = 0.3;
 const SLOW_BUDGET = 1.6;
-/** Geste du doigt : hauteur parcourue, et temps pour la parcourir. */
-const FLICK = { px: 13, ms: 90 };
+/** Zone où glisser le doigt, sous la raquette. */
+const SLIDE = { x: 14, y: 380, w: 212, h: 46 };
 const PAUSE_ZONE = { x: 200, h: 30 };
 /** Bouton de l'oeil du dedans, sous le pouce droit. */
 const EYE = { x: 212, y: 411, r: 15 };
@@ -79,8 +80,12 @@ export class LevelScene extends Phaser.Scene {
   private stack = 0;
   private announcedAt = -Infinity;
   private hold = 0;
-  /** Derniers points du doigt, pour reconnaître un geste vers le haut. */
-  private flick: { y: number; t: number }[] = [];
+  private thumb = new Thumb();
+  /** Zone de glisse, visible au début de la run jusqu'à la première vraie glissade. */
+  private slide: Phaser.GameObjects.GameObject[] = [];
+  private slid = 0;
+  /** Nuit du dernier boss : seules la raquette, les balles et le coeur éclairent. */
+  private night: Phaser.GameObjects.Graphics | null = null;
   private seriesText!: Phaser.GameObjects.BitmapText;
   /** Compteurs des façons de jouer : boulons à la suite, braises en réserve. */
   private counters: { family: FamilyId; label: Phaser.GameObjects.BitmapText; value: () => string }[] = [];
@@ -148,7 +153,9 @@ export class LevelScene extends Phaser.Scene {
     this.glints.clear();
     this.shown.clear();
     this.announcedAt = -Infinity;
-    this.flick = [];
+    this.thumb = new Thumb();
+    this.slid = 0;
+    this.night = null;
     // Les boss gardent la musique du jeu, qui suit leur colère. Elle remplace aussi un morceau introuvable.
     this.track = isBoss(run) ? null : MUSIC.fights[(run.chapter - 1) % MUSIC.fights.length];
     playTrack(this.track);
@@ -174,6 +181,7 @@ export class LevelScene extends Phaser.Scene {
     this.createAir();
     this.createField();
     this.createHud();
+    this.showSlide();
     this.listen();
     if (run.lives <= 0) this.fall();
   }
@@ -303,6 +311,26 @@ export class LevelScene extends Phaser.Scene {
     this.refreshHud();
   }
 
+  /** Montre où poser le doigt, au tout début de la run : la raquette reste visible. */
+  private showSlide(): void {
+    this.slide = [];
+    if (!matchMedia('(pointer: coarse)').matches || this.run.chapter > 1 || this.run.row > 0) return;
+    const g = this.add.graphics().setDepth(11);
+    g.fillStyle(COLORS.dark, 0.6).fillRect(SLIDE.x, SLIDE.y, SLIDE.w, SLIDE.h).lineStyle(1, COLORS.gold, 0.9).strokeRect(SLIDE.x + 0.5, SLIDE.y + 0.5, SLIDE.w - 1, SLIDE.h - 1);
+    g.fillStyle(COLORS.gold);
+    for (let i = 0; i < 6; i++) g.fillRect(SLIDE.x + 8 + i, SLIDE.y + 23 - i, 1, 2 * i + 1).fillRect(SLIDE.x + SLIDE.w - 9 - i, SLIDE.y + 23 - i, 1, 2 * i + 1);
+    this.slide = [g, text(this, 120, SLIDE.y + 23, 'Glisse ton doigt ici', { origin: [0.5, 0.5], color: COLORS.gold }).setDepth(11)];
+    if (!this.calm) this.tweens.add({ targets: this.slide, alpha: 0.55, duration: 700, yoyo: true, repeat: -1 });
+  }
+
+  private hideSlide(): void {
+    if (this.slide.length === 0) return;
+    const parts = this.slide;
+    this.slide = [];
+    this.tweens.killTweensOf(parts);
+    this.tweens.add({ targets: parts, alpha: 0, duration: 400, onComplete: () => parts.forEach((o) => o.destroy()) });
+  }
+
   private listen(): void {
     // On écoute toute la fenêtre : le doigt ou la souris peut sortir du canevas sans perdre la raquette.
     const toGame = (e: PointerEvent) => {
@@ -312,14 +340,17 @@ export class LevelScene extends Phaser.Scene {
     const move = (e: PointerEvent) => {
       if (this.paused || !e.isPrimary) return;
       const p = toGame(e);
-      this.world.movePaddle(p.x);
-      // Au doigt, un petit geste vif vers le haut donne un coup de raquette.
-      if (e.pointerType === 'mouse') return;
-      const t = performance.now();
-      this.flick = [...this.flick.filter((q) => t - q.t < FLICK.ms), { y: p.y, t }];
-      if (this.flick[0].y - p.y < FLICK.px) return;
-      this.flick = [];
-      this.swing();
+      if (e.pointerType === 'mouse') {
+        this.world.movePaddle(p.x);
+        return;
+      }
+      if (!this.pressInField) return;
+      // Au doigt, la raquette suit le glissé, où que le doigt se pose. Un geste vif vers le haut donne un coup.
+      const { dx, flick } = this.thumb.drag(p.x, p.y, performance.now());
+      this.world.movePaddle(this.world.aim + dx);
+      this.slid += Math.abs(dx);
+      if (this.slid > 60) this.hideSlide();
+      if (flick) this.swing();
     };
     const down = (e: PointerEvent) => {
       const p = toGame(e);
@@ -334,17 +365,21 @@ export class LevelScene extends Phaser.Scene {
         this.swing();
         return;
       }
-      this.flick = [];
       const onPause = p.y < PAUSE_ZONE.h && p.x > PAUSE_ZONE.x;
       this.pressInField = !this.paused && !onPause;
-      if (this.pressInField) {
+      if (this.pressInField && e.pointerType !== 'mouse') this.thumb.press(p.x, p.y, performance.now());
+      else if (this.pressInField) {
         this.world.movePaddle(p.x);
         this.swing();
       }
       else if (onPause) this.setPaused(true);
     };
     const up = (e: PointerEvent) => {
-      if (e.isPrimary && this.pressInField && !this.paused && !this.finished) this.world.launch();
+      const tap = e.isPrimary && this.thumb.release(performance.now());
+      if (e.isPrimary && this.pressInField && !this.paused && !this.finished) {
+        if (this.world.canLaunch) this.world.launch();
+        else if (tap) this.swing();
+      }
       this.pressInField = false;
     };
     const hide = () => {
@@ -357,12 +392,14 @@ export class LevelScene extends Phaser.Scene {
     addEventListener('pointermove', move);
     addEventListener('pointerdown', down);
     addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
     addEventListener('blur', blur);
     document.addEventListener('visibilitychange', hide);
     this.events.once('shutdown', () => {
       removeEventListener('pointermove', move);
       removeEventListener('pointerdown', down);
       removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', up);
       removeEventListener('blur', blur);
       removeEventListener('contextmenu', menu);
       document.removeEventListener('visibilitychange', hide);
@@ -603,6 +640,36 @@ export class LevelScene extends Phaser.Scene {
         sfx.phase();
         this.floatLabel(120, 230, this.world.boss!.cries[e.phase - 1], COLORS.red, 1500);
         break;
+      case 'wave_in':
+        sfx.phase();
+        for (const b of e.bricks) this.addBrick(b, b.row * 25 + b.col * 8);
+        this.floatLabel(120, 210, e.n > 1 ? `Renfort ×${e.n}` : 'Un renfort descend', COLORS.gold, 1100);
+        break;
+      case 'parry':
+      case 'seedBack':
+        sfx.smash();
+        this.kick = 1;
+        this.shockwave(e.x, e.y, 0xffffff, 3);
+        this.floatLabel(e.x, e.y - 12, 'Renvoyé !', COLORS.gold, 700);
+        if (e.type === 'parry') {
+          const core = this.world.core!;
+          this.drawBolt(e, { x: core.x + core.w / 2, y: core.y + core.h / 2 });
+        }
+        break;
+      case 'seedHit':
+        sfx.nuke();
+        this.flash(e.x, e.y, FAMILIES.souche.color, 3);
+        this.shockwave(e.x, e.y, 0xffffff, 3);
+        this.burst(e.x, e.y, 0xa8c83a, 24);
+        this.floatLabel(120, 230, 'Son coeur s\'ouvre', COLORS.gold, 1200);
+        break;
+      case 'root':
+        sfx.repair();
+        this.burst(e.x, e.y, 0xa8c83a, 10);
+        this.floatLabel(e.x, e.y - 10, 'Elle prend racine', COLORS.red, 1000);
+        break;
+      case 'fakeDeath': this.playDead(e.bricks); break;
+      case 'awake': this.wakeUp(e.bricks); break;
       case 'beam':
         sfx.beam();
         this.burst(e.x, e.y, 0xffd75e, 20);
@@ -675,7 +742,11 @@ export class LevelScene extends Phaser.Scene {
       const records = endRun(this.run, false);
       const lines = DEFEAT.filter((d) => save.wall.length >= d.from);
       const line = lines[Math.floor(Math.random() * lines.length)];
-      tell(this, [line], (s) => s.scene.start('End', { run: this.run, won: false, records }));
+      // La première chute ouvre l'atelier.
+      const tour = save.toured ? [] : TOUR;
+      save.toured = true;
+      persist();
+      tell(this, [line, ...tour], (s) => s.scene.start('End', { run: this.run, won: false, records }));
     };
     if (this.start.revives <= 0) {
       this.time.delayedCall(700, end);
@@ -709,7 +780,7 @@ export class LevelScene extends Phaser.Scene {
     const { boss } = this.world;
     const elite = currentNode(this.run)?.kind === 'elite';
     // L'écran ne tremble qu'ici, quand tout s'écroule.
-    if (boss) this.collapse();
+    if (boss) this.collapse(this.world.bricks);
     else this.shake(260, 0.01);
     const { fragments, scrap, isNew } = discover(this.run, this.place.id, boss ? 'boss' : elite ? 'elite' : 'combat');
     const points = scoreLevel(this.run, this.world.time, this.world.dealt, this.hurtHere);
@@ -728,9 +799,18 @@ export class LevelScene extends Phaser.Scene {
       const records = endRun(this.run, true);
       this.time.delayedCall(3000, () => {
         const finish = (s: Phaser.Scene) => s.scene.start('End', { run: this.run, won: true, records });
-        // Une victoire laisse un bonus de raquette et un de balle pour l'acte 2.
+        // Tant que le portail est fermé, le jeu retient seulement les familles fortes. Ensuite, chaque victoire ajoute un bonus de chaque.
         const offered = bestFamilies(this.run);
-        const end = (s: Phaser.Scene) => (offered.length > 0 ? s.scene.start('Kit', { offered, then: finish }) : finish(s));
+        const locked = save.act < 2;
+        if (locked) save.marks = [...new Set([...save.marks, ...offered])];
+        const opens = save.wins >= PORTAL_WINS && openAct(2);
+        persist();
+        const end = (s: Phaser.Scene) => {
+          if (opens) enterDescent(s);
+          else if (locked) tell(s, [OMENS[Math.min(OMENS.length, save.wins) - 1]], finish);
+          else if (offered.length > 0) s.scene.start('Kit', { offered, then: finish });
+          else finish(s);
+        };
         if (save.strikes > 0) tell(this, [AFTER_BOSS[this.run.chapter - 1]], (s) => strikeWall(s, end), boss!.fall);
         else end(this);
       });
@@ -752,8 +832,62 @@ export class LevelScene extends Phaser.Scene {
     if (!boss) this.time.delayedCall(600, () => this.input.once('pointerdown', next));
   }
 
+  /** Le dernier boss a l'air fini : tout s'écroule, la musique se tait, puis deux yeux s'ouvrent dans le noir. */
+  private playDead(bricks: Brick[]): void {
+    this.collapse(bricks);
+    stopMusic();
+    sfx.last();
+    this.time.delayedCall(260, () => sfx.win());
+    const label = text(this, 120, 200, this.world.boss!.fall, { origin: [0.5, 0.5], color: COLORS.gold }).setDepth(12);
+    const dark = this.add.rectangle(0, FIELD.top, W, H - FIELD.top, 0x000000).setOrigin(0).setDepth(9).setAlpha(0);
+    this.tweens.add({ targets: label, alpha: 0, delay: 1500, duration: 500, onComplete: () => label.destroy() });
+    this.tweens.add({ targets: dark, alpha: 0.94, delay: 1300, duration: 900 });
+    this.time.delayedCall(2900, () => {
+      sfx.phase();
+      const eyes = this.add.graphics().setDepth(12);
+      eyes.fillStyle(0xffd75e).fillRect(98, 118, 14, 4).fillRect(128, 118, 14, 4).fillStyle(0x17110f).fillRect(103, 118, 4, 4).fillRect(133, 118, 4, 4);
+      if (!this.calm) this.tweens.add({ targets: eyes, scaleY: { from: 0, to: 1 }, y: { from: 120, to: 0 }, duration: 260 });
+      this.time.delayedCall(SLEEP_TIME * 1000 - 2900, () => {
+        eyes.destroy();
+        this.tweens.add({ targets: dark, alpha: 0, duration: 300, onComplete: () => dark.destroy() });
+      });
+    });
+  }
+
+  private wakeUp(bricks: Brick[]): void {
+    const { name } = this.world.boss!;
+    bricks.forEach((b, i) => this.addBrick(b, i * 40));
+    this.night = this.add.graphics().setDepth(7);
+    startMusic(this.run.chapter, true);
+    sfx.nuke();
+    this.shake(700, 0.012);
+    this.shockwave(120, 120, 0xffd75e, 6);
+    this.floatLabel(120, 250, `Il se relève\n${name}`, COLORS.red, 2600);
+  }
+
+  /** La nuit tombe avec le Soleil Noir. Chaque chose vive garde son rond de lumière. */
+  private drawNight(): void {
+    if (!this.night) return;
+    this.night.clear();
+    if (this.finished) return;
+    const w = this.world;
+    const core = w.core!;
+    const lights = [
+      { x: core.x + core.w / 2, y: core.y + core.h / 2, r: 92 }, { x: w.paddle.x, y: PADDLE_Y, r: 62 },
+      ...w.balls.slice(0, 14).map((b) => ({ x: b.x, y: b.y, r: 34 })), ...w.beams.map((b) => ({ x: b.x, y: 250, r: 60 })),
+    ];
+    // Des pavés de 8 pixels : le noir a des bords francs, comme le reste de l'image.
+    const size = 8;
+    for (let y = FIELD.top; y < H; y += size) {
+      for (let x = 0; x < W; x += size) {
+        const d = Math.min(...lights.map((l) => Math.hypot(l.x - x - 4, l.y - y - 4) - l.r));
+        if (d > 0) this.night.fillStyle(0x05030a, d > 16 ? 0.8 : 0.45).fillRect(x, y, size, size);
+      }
+    }
+  }
+
   /** Le boss tombe en morceaux, du cœur vers les bords. */
-  private collapse(): void {
+  private collapse(bricks: Brick[]): void {
     const core = this.world.core!;
     const cx = core.x + core.w / 2;
     const cy = core.y + core.h / 2;
@@ -762,9 +896,10 @@ export class LevelScene extends Phaser.Scene {
     this.flash(cx, cy, 0xffd75e, 4);
     this.shockwave(cx, cy, 0xffd75e);
     this.shake(900, 0.012);
-    for (const b of this.world.bricks) {
+    for (const b of bricks) {
       const view = this.brickImages.get(b.id);
       if (!view) continue;
+      this.brickImages.delete(b.id);
       const x = b.x + b.w / 2;
       const y = b.y + b.h / 2;
       this.time.delayedCall(150 + Math.hypot(x - cx, y - cy) * 9, () => {
@@ -825,7 +960,7 @@ export class LevelScene extends Phaser.Scene {
     for (const c of w.coinsFalling) place(c.id, c.x, c.y, 'icon-boulon').setScale(this.calm ? 1 : Math.max(0.2, Math.abs(Math.cos(c.y / 16))), 1);
     this.drawBricks();
     for (const s of w.shots) place(s.id, s.x, s.y, 'dot').setScale(1.5, 5).setTint(0xdbe4ff);
-    for (const s of w.sheets) place(s.id, s.x, s.y, s.mold ? 'mold' : 'sheet').setAngle(this.calm ? 0 : Math.sin(s.y / 14) * 12);
+    for (const s of w.sheets) place(s.id, s.x, s.y, s.seed ? 'seed' : s.mold ? 'mold' : 'sheet').setAngle(this.calm ? 0 : Math.sin(s.y / 14) * 12);
     for (const d of w.drops) {
       place(d.id, d.x, d.y, 'crate');
       // L'icône du bonus suit sa caisse, sous un identifiant distinct.
@@ -839,9 +974,10 @@ export class LevelScene extends Phaser.Scene {
 
     this.drawFx();
     this.drawBeam();
+    this.drawNight();
     // Jauge bleue tant que le coeur est protégé.
     if (this.bossBar && w.core) {
-      this.bossBar.setScale(Math.max(0, w.core.hp / w.core.maxHp), 1).setFillStyle(w.coreGuarded ? TINT.guard : COLORS.red);
+      this.bossBar.setScale(Math.max(0, w.core.hp / w.core.maxHp), 1).setFillStyle(w.coreShield > 0 ? 0xffffff : w.coreGuarded ? TINT.guard : COLORS.red);
     }
     this.barrier.setVisible(w.powers.shield > 0).setScale(1, 0.5 + 0.5 * w.powers.shield);
     this.hint.setVisible(this.coaching && w.canLaunch && !this.finished);
@@ -981,6 +1117,8 @@ export class LevelScene extends Phaser.Scene {
     for (const beam of beams) {
       if (beam.warn > 0) {
         this.beam.fillStyle(0xff5a4d, 0.16).fillRect(beam.x - BEAM_HALF, top, BEAM_HALF * 2, height);
+        // Un rayon qui balaie montre tout ce qu'il va couvrir.
+        if (beam.to !== undefined) this.beam.fillStyle(0xff5a4d, 0.14).fillRect(Math.min(beam.x, beam.to), top, Math.abs(beam.to - beam.x), height);
         if (Math.floor(beam.warn * 12) % 2 === 0) this.beam.fillStyle(0xff5a4d, 0.9).fillRect(beam.x - 1, top, 2, height);
         continue;
       }

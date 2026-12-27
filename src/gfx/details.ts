@@ -140,7 +140,7 @@ export function showCredits(scene: Phaser.Scene, second = false): void {
     text(scene, 14, 12, 'Crédits', { color: COLORS.gold });
     let y = 36;
     const line = (str: string, color: number = COLORS.ink, gap = 2) => {
-      const t = text(scene, 14, y, str, { maxWidth: 212, color });
+      const t = text(scene, 14, y, str, { maxWidth: 216, color });
       y += Math.round(t.height) + gap;
       return t;
     };

@@ -32,6 +32,8 @@ export interface Brick {
   cooldown: number;
   /** Pousses déjà faites par un champignon, ou fuites d'un cafard. */
   grown: number;
+  /** Place d'un éclat qui tourne autour du dernier boss. */
+  slot?: number;
   /** Tortue refermée : rien ne la blesse. */
   shut: boolean;
   /** Sens de marche d'une chenille. */
@@ -81,10 +83,10 @@ export interface Shroom extends Thing { life: number }
 export type Arm = Robot;
 
 /** Papier ou moisissure qui tombe : à éviter. */
-export interface Sheet extends Thing { mold: boolean }
+export interface Sheet extends Thing { mold: boolean; /** Graine de la Reine : un coup de raquette la renvoie. */ seed?: boolean; back?: boolean }
 
 /** Rayon du boss : il vise, puis frappe toute une colonne. */
-export interface Beam { x: number; warn: number; fire: number; hit: boolean }
+export interface Beam { x: number; warn: number; fire: number; hit: boolean; /** Un rayon qui balaie avance jusqu'à ce point. */ to?: number }
 
 type Point = { x: number; y: number };
 
@@ -101,6 +103,10 @@ export type WorldEvent =
   | { type: 'repair'; brick: Brick; healed: Brick[] }
   | { type: 'overheat'; level: number }
   | { type: 'phase'; phase: number }
+  /** Le dernier boss fait le mort, puis se relève. */
+  | { type: 'fakeDeath'; bricks: Brick[] }
+  | { type: 'awake'; bricks: Brick[] }
+  | ({ type: 'parry' | 'seedBack' | 'seedHit' | 'root' } & Point)
   | { type: 'beam' | 'burned' | 'blocked'; x: number; y: number }
   | ({ type: 'crit' | 'saved' | 'rewind' } & Point)
   | ({ type: 'rain' | 'flee' } & Point)
@@ -111,6 +117,7 @@ export type WorldEvent =
   | ({ type: 'haunt' | 'swing' | 'miss' | 'back' | 'recall' | 'ember' | 'jackpot' | 'sacrifice' | 'boing' } & Point)
   | { type: 'warp'; from: Point; to: Point }
   | { type: 'open'; bricks: Brick[] }
+  | { type: 'wave_in'; n: number; bricks: Brick[] }
   | { type: 'lifeLost' }
   | { type: 'cleared' };
 
@@ -138,6 +145,10 @@ const SHELL_SHUT = 1.8;
 const ROACH_REST = 2.2;
 const ROACH_RANGE = 34;
 const MAX_FLIGHTS = 4;
+/** Un mur tombé avant ce délai appelle un renfort, quand il ne reste que quelques briques. */
+export const WAVE_TIME = 40;
+const WAVE_LEFT = 3;
+const WAVE_COINS = 3;
 /** Quand il reste si peu de briques, les balles qui montent se courbent vers elles. */
 const FEW = 3;
 const FEW_TURN = 2.4;
@@ -191,13 +202,32 @@ const BEAM_TIME = 0.35;
 /** Écart entre deux rayons tirés ensemble : la raquette passe entre eux. */
 const BEAM_GAP = 72;
 const BOSS_OVERHEAT = 80;
+/** Vitesse d'un rayon qui balaie, et part du terrain qu'il couvre. */
+const SWEEP_SPEED = 125;
+const SWEEP_REACH = 0.56;
+/** Part du coeur que retirent un rayon paré et une graine renvoyée. */
+const PARRY = 0.05;
+const SEED_HIT = 0.07;
+const SEED_SPEED = 72;
+const SEED_BACK = 330;
+/** Une graine renvoyée ouvre le coeur pendant ce temps. */
+const OPEN_TIME = 4;
+/** Un seul choc n'enlève jamais plus que cette part du coeur. */
+const CORE_HIT_MAX = 0.05;
+/** À chaque phase, le boss se protège et refait une partie de son mur. */
+const PHASE_SHIELD = 2.5;
+/** Temps pendant lequel le dernier boss fait le mort. */
+export const SLEEP_TIME = 4.2;
 /** Part des dégâts qui atteint un coeur protégé, ou une brique près d'un générateur. */
 const CORE_GUARDED = 1 / 3;
+/** Parts du coeur où commence chaque phase. */
+const PHASES = [0.66, 0.33] as const;
 const GUARDED = 1 / 2;
 /** Portée et force d'un aimant sur les balles. */
 const PULL_RANGE = 75;
 const PULL_TURN = 2.6;
 export const BEAM_HALF = 7;
+const ORBIT = { x: 72, y: 44 };
 
 const SYMBOLS: Record<string, BrickKind> = {
   '#': 'iron', B: 'barrel', C: 'chest', T: 'turret', R: 'repair', M: 'mushroom', E: 'eye', K: 'core', A: 'magnet', G: 'generator', P: 'gland', W: 'crawler', S: 'shell', F: 'roach', O: 'portal', U: 'bumper', H: 'gate', Y: 'lock',
@@ -256,6 +286,8 @@ export class World {
     return this.stats.fervor ? this.stats.fervorMax : 0;
   }
   done = false;
+  /** Renforts déjà venus. */
+  waveNo = 0;
   /** Palier de surchauffe, 0 tant que le niveau reste court. */
   overheat = 0;
 
@@ -281,6 +313,14 @@ export class World {
   private offset = { x: 0, y: 0, dir: 1 };
   beams: Beam[] = [];
   phase = 0;
+  /** Secondes pendant lesquelles le coeur ne craint rien, puis pendant lesquelles il est ouvert. */
+  coreShield = 0;
+  open = 0;
+  /** Le dernier boss fait le mort. */
+  asleep = 0;
+  /** Éclats qui tournent autour du coeur, hors de la grille. */
+  private orbiters: Brick[] = [];
+  private spin = 0;
   core: Brick | null = null;
   private clocks = { attack: 0, regrow: 0, laser: 0, printer: 0, storm: 0, mitosis: 0, moss: 0, reactor: 0, fire: 0, hourglass: 0, decay: 0, volley: 0, kindle: 0, geiger: 0, gong: 0, belt: 0, slowFire: 0, prayer: 0, season: 0, knocks: 0 };
 
@@ -291,19 +331,11 @@ export class World {
     /** Boulons en poche, mis à jour pendant le niveau. */
     public coins = 0,
   ) {
-    for (let row = 0; row < BRICK.rows; row++) {
-      this.grid[row] ??= Array.from({ length: BRICK.cols }, () => null);
-      [...(level.rows[row] ?? '')].forEach((ch, col) => {
-        if (ch === '.' || this.grid[row][col]) return;
-        this.addBrick(SYMBOLS[ch] ?? 'normal', col, row, Number(ch) || 0);
-      });
-    }
-    this.core = this.bricks.find((b) => b.kind === 'core') ?? null;
+    this.build();
     this.paddle.w = stats.paddleW;
     this.powers.shield = stats.noShield ? 0 : level.shields + stats.shields;
     this.rewinds = stats.rewinds;
     this.fervor = Math.min(this.fervorMax, stats.fervorStart);
-    for (const b of this.bricks) this.irradiate(b, stats.baptism);
     for (let i = 0; i < stats.arms; i++) this.arms.push({ id: this.nextId++, x: this.paddle.x, y: ARM_Y - i * 14, w: 28 });
     for (let i = 0; i < stats.robots; i++) {
       this.robots.push({ id: this.nextId++, x: 70 + i * 100, y: ROBOT_Y, w: 26 });
@@ -313,9 +345,45 @@ export class World {
     this.serve();
   }
 
-  private addBrick(kind: BrickKind, col: number, row: number, tier: number): Brick {
+  /** Pose le mur du niveau, et les éclats du boss s'il en a. */
+  private build(): void {
+    for (let row = 0; row < BRICK.rows; row++) {
+      this.grid[row] ??= Array.from({ length: BRICK.cols }, () => null);
+      [...(this.level.rows[row] ?? '')].forEach((ch, col) => {
+        if (ch === '.' || this.grid[row][col]) return;
+        this.addBrick(SYMBOLS[ch] ?? 'normal', col, row, Number(ch) || 0);
+      });
+    }
+    this.core = this.bricks.find((b) => b.kind === 'core') ?? null;
+    for (let i = 0; i < (this.level.boss?.orbit ?? 0); i++) this.addOrbiter(i);
+    this.placeOrbiters();
+    for (const b of this.bricks) this.irradiate(b, this.stats.baptism);
+  }
+
+  private addOrbiter(slot: number): Brick {
+    const hp = Math.max(1, Math.round(3 * this.level.hpScale));
+    const brick: Brick = {
+      id: this.nextId++, kind: 'normal', tier: 3, col: -9, row: -9, hp, maxHp: hp, burn: 0, dose: 0, grown: 0, shut: false, dir: 1,
+      look: this.level.place.looks[2], cooldown: 0, x: 0, y: 0, w: BRICK.w, h: BRICK.h, slot,
+    };
+    this.bricks.push(brick);
+    this.orbiters.push(brick);
+    return brick;
+  }
+
+  private placeOrbiters(): void {
+    if (!this.core || this.orbiters.length === 0) return;
+    const c = center(this.core);
+    for (const k of this.orbiters) {
+      const a = this.spin + (k.slot! * Math.PI * 2) / this.level.boss!.orbit!;
+      k.x = c.x + Math.cos(a) * ORBIT.x - k.w / 2;
+      k.y = c.y + Math.sin(a) * ORBIT.y - k.h / 2;
+    }
+  }
+
+  private addBrick(kind: BrickKind, col: number, row: number, tier: number, scale = this.level.hpScale): Brick {
     const base = kind === 'normal' ? tier : kind === 'core' ? this.level.boss!.coreHp : BASE_HP[kind]!;
-    const hp = Math.max(1, Math.round(base * this.level.hpScale));
+    const hp = Math.max(1, Math.round(base * scale));
     // Une grande brique s'étend tant que la même lettre continue.
     let cols = 1;
     let rows = 1;
@@ -609,6 +677,10 @@ export class World {
   step(dt: number): void {
     if (this.done) return;
     this.slidePaddle(dt);
+    if (this.asleep > 0) {
+      if ((this.asleep -= dt) <= 0) this.awake();
+      return;
+    }
     this.still = Math.abs(this.paddle.x - this.paddleWas) < 0.05 ? this.still + dt : 0;
     this.paddleWas = this.paddle.x;
     this.tickSwing(dt);
@@ -641,6 +713,11 @@ export class World {
     this.moveEmbers(dt);
     this.moveSheets(dt * flow);
 
+    this.callWave();
+    if (this.level.boss?.second && this.core!.hp <= 0) {
+      this.playDead();
+      return;
+    }
     if (this.level.boss ? this.core!.hp <= 0 : this.remaining === 0) {
       this.done = true;
       // Les boulons encore en l'air ne sont pas perdus.
@@ -662,6 +739,44 @@ export class World {
       this.events.push({ type: 'lifeLost' });
       this.serve();
     }
+  }
+
+  /** Le dernier boss s'écroule. Rien ne bouge plus, mais ce n'est pas fini. */
+  private playDead(): void {
+    const { bricks } = this;
+    for (const row of this.grid) row.fill(null);
+    Object.assign(this, { balls: [], bricks: [], beams: [], sheets: [], blasts: [], pullers: [], orbiters: [] });
+    this.asleep = SLEEP_TIME;
+    this.events.push({ type: 'fakeDeath', bricks });
+  }
+
+  /** Il se relève sous une autre forme, avec un coeur neuf. */
+  private awake(): void {
+    const second = this.level.boss!.second!;
+    this.level = { ...this.level, rows: [...second.rows], hpScale: second.hpScale, ballSpeed: second.ballSpeed, boss: second };
+    this.offset = { x: 0, y: 0, dir: 1 };
+    Object.assign(this, { asleep: 0, phase: 0, coreShield: 0, open: 0 });
+    this.clocks.attack = 0;
+    this.build();
+    this.events.push({ type: 'awake', bricks: this.bricks });
+    this.serve();
+  }
+
+  /** Le mur cède vite : un renfort descend dans les cases libres. Il paie quelques boulons. */
+  private callWave(): void {
+    const wave = this.level.waves?.[this.waveNo];
+    if (!wave || this.time > WAVE_TIME || this.remaining > WAVE_LEFT) return;
+    this.waveNo++;
+    const bricks: Brick[] = [];
+    wave.rows.forEach((line, row) => [...line].forEach((ch, col) => {
+      if (ch === '.' || !this.isFree(col, row)) return;
+      const brick = this.addBrick(SYMBOLS[ch] ?? 'normal', col, row, Number(ch) || 0, wave.hpScale);
+      this.irradiate(brick, this.stats.baptism);
+      bricks.push(brick);
+    }));
+    this.endgame = 0;
+    for (let i = 0; i < WAVE_COINS; i++) this.coinsFalling.push({ id: this.nextId++, x: this.paddle.x + (i - 1) * COIN_GAP, y: FIELD.top + 60, value: this.roundCoins(1), free: true });
+    this.events.push({ type: 'wave_in', n: this.waveNo, bricks });
   }
 
   /** Une balle tombe : certains pouvoirs la rattrapent. */
@@ -1025,6 +1140,7 @@ export class World {
         }
       }
     }
+    for (const k of this.orbiters) if (!best && x + r > k.x && x - r < k.x + k.w && y + r > k.y && y - r < k.y + k.h) best = k;
     return best;
   }
 
@@ -1140,16 +1256,39 @@ export class World {
       return;
     }
     this.sinceDamage = 0;
-    const loss = Math.max(1, Math.round((amount + brick.dose * this.stats.dosePower) * this.stats.might * this.exposure(brick)));
+    let loss = Math.max(1, Math.round((amount + brick.dose * this.stats.dosePower) * this.stats.might * this.exposure(brick)));
+    if (brick === this.core) {
+      if (this.coreShield > 0) {
+        this.events.push({ type: 'clang', brick });
+        return;
+      }
+      loss = this.capCore(loss);
+    }
     this.dealt[source] += Math.min(loss, brick.hp);
     brick.hp -= loss;
     if (brick.hp > 0) this.events.push({ type: 'hit', brick, source });
     else this.kill(brick, source);
   }
 
+  /** Un coeur ne perd pas tout d'un coup, et ne saute jamais une phase. */
+  private capCore(loss: number, share = CORE_HIT_MAX): number {
+    const core = this.core!;
+    const floor = this.phase < 2 ? Math.floor(core.maxHp * PHASES[this.phase]) : 0;
+    return Math.max(0, Math.min(loss, Math.ceil(core.maxHp * share), core.hp - floor));
+  }
+
+  /** Un rayon paré ou une graine renvoyée blesse le coeur, protégé ou non. */
+  private hurtCore(share: number): void {
+    const core = this.core;
+    if (!core || core.hp <= 0 || this.coreShield > 0) return;
+    core.hp -= this.capCore(Math.ceil(core.maxHp * share), share);
+    if (core.hp <= 0) this.kill(core, 'ball');
+    else this.events.push({ type: 'hit', brick: core, source: 'ball' });
+  }
+
   /** Le coeur est-il protégé par ses poches ou ses générateurs ? */
   get coreGuarded(): boolean {
-    return this.bricks.some((k) => k.kind === 'gland' || k.kind === 'generator');
+    return this.open <= 0 && this.bricks.some((k) => k.kind === 'gland' || k.kind === 'generator');
   }
 
   /** Une brique collée à un générateur. */
@@ -1168,7 +1307,8 @@ export class World {
   private kill(brick: Brick, source: Source): void {
     const s = this.stats;
     brick.hp = 0;
-    this.setCells(brick, null);
+    if (brick.slot === undefined) this.setCells(brick, null);
+    else this.orbiters.splice(this.orbiters.indexOf(brick), 1);
     this.bricks.splice(this.bricks.indexOf(brick), 1);
     this.combo++;
     this.events.push({ type: 'break', brick, source });
@@ -1342,7 +1482,7 @@ export class World {
       for (const k of hit) {
         if (s.blastRad) this.irradiate(k, 2);
         // Une bombe reste utile à tous les niveaux : elle enlève aussi une part de la solidité.
-        const amount = b.nuke ? (4 + Math.min(k.maxHp * 0.3, this.level.hpScale * 8)) * s.nuke : (Math.ceil(this.level.hpScale) + 1 + s.blastDamage) * s.blastScale * b.force;
+        const amount = b.nuke ? (3 + Math.min(k.maxHp * 0.22, this.level.hpScale * 5)) * s.nuke : (Math.ceil(this.level.hpScale) + 1 + s.blastDamage) * s.blastScale * b.force;
         this.damage(k, Math.ceil(amount), b.nuke ? 'nuke' : 'blast');
       }
     }
@@ -1440,10 +1580,14 @@ export class World {
   private tickBoss(dt: number, boss: BossDef): void {
     const core = this.core!;
     const ratio = core.hp / core.maxHp;
-    const phase = ratio > 0.66 ? 0 : ratio > 0.33 ? 1 : 2;
+    const phase = ratio > PHASES[0] ? 0 : ratio > PHASES[1] ? 1 : 2;
+    this.coreShield = Math.max(0, this.coreShield - dt);
+    this.open = Math.max(0, this.open - dt);
     if (phase > this.phase) {
       this.phase = phase;
       this.events.push({ type: 'phase', phase });
+      this.coreShield = PHASE_SHIELD;
+      this.regrow(boss.phaseRegrow);
     }
 
     const o = this.offset;
@@ -1454,10 +1598,13 @@ export class World {
       o.dir = -Math.sign(o.x);
     }
     o.y = Math.min(this.phase * boss.drop, o.y + 12 * dt);
+    this.spin += (0.5 + 0.25 * this.phase) * dt;
     for (const k of this.bricks) {
       k.x += o.x - before.x;
       k.y += o.y - before.y;
     }
+
+    this.placeOrbiters();
 
     if (this.beams.length > 0) {
       for (const beam of this.beams) this.tickBeam(beam, dt);
@@ -1469,6 +1616,23 @@ export class World {
   private attack(boss: BossDef): void {
     const n = boss.attackCount[this.phase];
     const core = this.core!;
+    if (boss.attack === 'seeds') {
+      // Une graine par lancer, bien visible. La moisissure s'ajoute quand la Reine se fâche.
+      for (let i = 0; i < n; i++) {
+        const x = i === 0 ? this.paddle.x : this.rng.range(FIELD.left + 14, FIELD.right - 14);
+        this.sheets.push({ id: this.nextId++, x, y: core.y + core.h - i * 44, mold: true, seed: i < 2 });
+      }
+      this.events.push({ type: 'rain', x: core.x + core.w / 2, y: core.y + core.h });
+      return;
+    }
+    if (boss.attack === 'sweep') {
+      // Le rayon part du mur le plus proche de la raquette, et s'arrête avant l'autre bord.
+      const width = (FIELD.right - FIELD.left) * SWEEP_REACH;
+      const fromLeft = this.paddle.x < (FIELD.left + FIELD.right) / 2;
+      const x = fromLeft ? FIELD.left + BEAM_HALF : FIELD.right - BEAM_HALF;
+      this.beams.push({ x, to: x + (fromLeft ? width : -width), warn: BEAM_WARN + 0.3, fire: width / SWEEP_SPEED, hit: false });
+      return;
+    }
     if (boss.attack === 'rain') {
       // La première goutte vise la raquette, les autres tombent autour.
       for (let i = 0; i < n; i++) {
@@ -1492,8 +1656,17 @@ export class World {
       return;
     }
     beam.fire -= dt;
+    if (beam.to !== undefined) beam.x += Math.sign(beam.to - beam.x) * SWEEP_SPEED * dt;
     if (beam.hit || Math.abs(beam.x - this.paddle.x) >= this.paddle.w / 2 + BEAM_HALF - 2) return;
     beam.hit = true;
+    if (this.swingTime > 0) {
+      // Un coup de raquette au bon moment renvoie le rayon.
+      beam.fire = 0;
+      this.swingHit = true;
+      this.hurtCore(PARRY);
+      this.events.push({ type: 'parry', x: beam.x, y: PADDLE_Y });
+      return;
+    }
     if (this.powers.shield > 0) {
       this.powers.shield--;
       this.events.push({ type: 'blocked', x: beam.x, y: PADDLE_Y });
@@ -1507,6 +1680,10 @@ export class World {
 
   /** Le boss refait pousser ce qui lui manque, ses protections comprises. */
   private regrow(count: number): void {
+    const orbit = this.level.boss?.orbit ?? 0;
+    const slots = Array.from({ length: orbit }, (_, i) => i).filter((i) => !this.orbiters.some((k) => k.slot === i));
+    for (const slot of slots.slice(0, count)) this.events.push({ type: 'grow', brick: this.addOrbiter(slot) });
+    this.placeOrbiters();
     const free = this.level.rows.flatMap((line, row) =>
       [...line].flatMap((ch, col) => (/[1-4GP]/.test(ch) && !this.grid[row][col] && !this.cellBusy(col, row) ? [{ col, row, ch }] : [])));
     for (let i = 0; i < count && free.length > 0; i++) {
@@ -1636,9 +1813,40 @@ export class World {
     return o.y > PADDLE_Y - 6 && o.y < PADDLE_Y + PADDLE_H + 4 && Math.abs(o.x - this.paddle.x) < this.paddle.w / 2 + reach;
   }
 
+  /** Une graine tombe lentement. Un coup de raquette la renvoie dans le coeur, sinon elle prend racine. */
+  private moveSeed(s: Sheet, dt: number): boolean {
+    const core = this.core!;
+    if (s.back) {
+      const c = center(core);
+      const d = Math.hypot(c.x - s.x, c.y - s.y);
+      if (d < 16) {
+        this.hurtCore(SEED_HIT);
+        this.open = OPEN_TIME;
+        this.events.push({ type: 'seedHit', x: s.x, y: s.y });
+        return false;
+      }
+      s.x += ((c.x - s.x) / d) * SEED_BACK * dt;
+      s.y += ((c.y - s.y) / d) * SEED_BACK * dt;
+      return true;
+    }
+    s.y += SEED_SPEED * dt;
+    if (this.swingTime > 0 && Math.abs(s.x - this.paddle.x) < this.paddle.w / 2 + 9 && s.y > PADDLE_Y - 30 && s.y < PADDLE_Y + 10) {
+      s.back = true;
+      this.swingHit = true;
+      this.events.push({ type: 'seedBack', x: s.x, y: s.y });
+      return true;
+    }
+    if (s.y < FIELD.bottom) return true;
+    this.regrow(2);
+    this.events.push({ type: 'root', x: s.x, y: FIELD.bottom - 8 });
+    return false;
+  }
+
   private moveSheets(dt: number): void {
     this.sheets = this.sheets.filter((s) => {
-      s.y += SHEET_SPEED * dt;
+      if (s.seed && !this.moveSeed(s, dt)) return false;
+      if (s.back) return true;
+      if (!s.seed) s.y += SHEET_SPEED * dt;
       if (!this.touchesPaddle(s, 3)) return s.y < FIELD.bottom;
       if (this.stats.thickSkin) {
         this.earn(3, s.x, s.y);

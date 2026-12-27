@@ -4,6 +4,9 @@ export const SIGNS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 /** Ordre d'affichage dans les archives : mélangé, pour qu'une place ne trahisse pas la lettre. */
 export const SHUFFLED = 'Q7MZ0HTB4XKE9UAWC3RJ6YOLV1GSP5NID2F8';
 
+/** Du plus utile au moins utile pour lire : l'ordre où l'on déchiffre plusieurs signes d'un coup. */
+export const FREQUENT = 'EASINTRULODCMPVQFBGHJXYZKW1234567890';
+
 /** Les signes occupent une plage privée d'Unicode, dessinée dans la police du jeu. */
 const FIRST_GLYPH = 0xe000;
 export const glyphOf = (sign: string): string => String.fromCharCode(FIRST_GLYPH + SIGNS.indexOf(sign));

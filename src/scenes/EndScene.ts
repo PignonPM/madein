@@ -6,7 +6,8 @@ import { SIGNS, signCost } from '../core/cipher';
 import { FAMILIES, type FamilyId } from '../core/families';
 import { MAP_ROWS } from '../core/map';
 import type { RunState } from '../core/run';
-import { save, type RunRecords } from '../core/save';
+import { PORTAL_WINS, craftCost, ownsGear, save, type RunRecords } from '../core/save';
+import { BALLS, CRAFTS, PADDLES } from '../core/meta';
 import { SOURCES, clock } from '../core/score';
 import { familyCount } from '../core/upgrades';
 import type { Source } from '../core/world';
@@ -42,18 +43,29 @@ export class EndScene extends Phaser.Scene {
 
     this.damage(run, 146);
     this.families(run, 246);
-    text(this, 14, 304, `+${run.scrap} ferraille`, { color: COLORS.gold });
-    text(this, 14, 318, `+${run.fragments} fragments de langue`, { color: COLORS.cyan });
+    text(this, 14, 296, `+${run.scrap} ferraille`, { color: COLORS.gold });
+    text(this, 226, 296, `+${run.fragments} frag.`, { origin: [1, 0], color: COLORS.cyan });
+    // Ce que la run a fait avancer pour de bon : le portail, puis ce que l'atelier peut fabriquer.
+    if (save.act < 2) {
+      text(this, 14, 313, 'Portail', { color: COLORS.dim });
+      for (let i = 0; i < PORTAL_WINS; i++) this.add.rectangle(84 + i * 16, 317, 12, 8, i < save.wins ? 0xc79bff : COLORS.dark).setOrigin(0, 0.5).setStrokeStyle(1, 0xc79bff);
+      text(this, 226, 313, `${save.wins}/${PORTAL_WINS}`, { origin: [1, 0], color: COLORS.dim });
+    }
+    const ready = [...CRAFTS.map((c) => c.id), ...[...PADDLES, ...BALLS].filter((g) => !ownsGear(g)).map((g) => g.id)].filter((id) => (craftCost(id) ?? Infinity) <= save.scrap).length;
 
     const half = (col: number, y: number, label: string, onTap: () => void) => button(this, y, label, () => {
       sfx.select();
       onTap();
-    }, { x: 14 + col * 109, w: 103, h: 34 });
+    }, { x: 14 + col * 109, w: 103, h: 28 });
     const enough = save.fragments >= signCost(save.known) && save.known.length < SIGNS.length;
-    half(0, 342, 'Mon sac', () => showBag(this, run));
-    half(1, 342, enough ? 'Déchiffrer' : 'Archives', () => this.scene.start('Archive'));
-    half(0, 384, 'Campement', () => this.scene.start('Workshop'));
-    half(1, 384, 'Menu', () => this.scene.start('Title'));
+    if (ready > 0) button(this, 332, `Atelier : ${ready} à fabriquer`, () => {
+      sfx.select();
+      this.scene.start('Workshop', { tab: 'craft' });
+    }, { x: 14, w: 212, h: 30 }).label.setTint(COLORS.gold);
+    half(0, 366, 'Mon sac', () => showBag(this, run));
+    half(1, 366, enough ? 'Déchiffrer' : 'Archives', () => this.scene.start('Archive'));
+    half(0, 398, 'Campement', () => this.scene.start('Workshop'));
+    half(1, 398, 'Menu', () => this.scene.start('Title'));
   }
 
   /** Part de chaque origine dans les dégâts de toute la run. */

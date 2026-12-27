@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BRICK, FIELD, MAX_LIVES, STEP } from '../src/config';
-import { SHUFFLED, SIGNS, encode, glyphOf, signCost } from '../src/core/cipher';
+import { BRICK, FIELD, MAX_LIVES, PADDLE_Y, STEP } from '../src/config';
+import { FREQUENT, SHUFFLED, SIGNS, encode, glyphOf, signCost } from '../src/core/cipher';
 import { GLYPHS } from '../src/gfx/icons';
 import { ALWAYS, DRAWN_FAMILIES, FAMILIES, type FamilyId } from '../src/core/families';
 import { SYNERGIES, TIERS } from '../src/core/synergies';
@@ -9,7 +9,7 @@ import { CHAPTERS } from '../src/core/chapters';
 import { LAYOUTS, buildBoss, buildLevel, type LevelDef } from '../src/core/levels';
 import { MAP_ROWS, buildMap } from '../src/core/map';
 import { BALLS, CRAFTS, NO_GEAR, PADDLES, equip } from '../src/core/meta';
-import { AFTER_BOSS, ART, BRICKS, DEFEAT, HOLE, INTRO, LETTER, TRACES, VILLAGE } from '../src/core/story';
+import { AFTER_BOSS, ART, BOTTOM, BRICKS, DEFEAT, ENDING, HOLE, INTRO, LETTER, LIFTOFF, OMENS, PORTAL, TOUR, TRACES, VILLAGE } from '../src/core/story';
 import { LAST_BRICK, WALL, canStrike } from '../src/core/wall';
 import { PLACES } from '../src/core/places';
 import { Rng } from '../src/core/rng';
@@ -465,16 +465,86 @@ describe('boss', () => {
       const { world, run } = fight({}, chapter);
       const hurt = () => {
         const before = world.core!.hp;
-        world['damage'](world.core!, 30, 'ball');
+        world['damage'](world.core!, 18, 'ball');
         return before - world.core!.hp;
       };
       expect(world.coreGuarded).toBe(true);
-      expect(hurt()).toBe(10);
+      expect(hurt()).toBe(6);
       for (const k of [...world.bricks]) if (k.kind === 'gland' || k.kind === 'generator') world['damage'](k, 1e6, 'ball');
       expect(world.coreGuarded).toBe(false);
-      expect(hurt()).toBe(30);
+      expect(hurt()).toBe(18);
       run(120, () => world.coreGuarded);
       expect(world.coreGuarded).toBe(true);
+    }
+  });
+
+  it('un choc énorme ne saute aucune phase, et le boss refait son mur', () => {
+    const { world, run } = fight({}, 1);
+    const hit = () => world['damage'](world.core!, 1e9, 'nuke');
+    for (let i = 0; i < 50; i++) hit();
+    expect(world.core!.hp).toBe(Math.floor(world.core!.maxHp * 0.66));
+    run(1, () => world.phase === 1);
+    expect(world.phase).toBe(1);
+    const hp = world.core!.hp;
+    hit();
+    expect(world.core!.hp).toBe(hp);
+  });
+
+  it('une graine renvoyée ouvre le coeur de la Reine, une graine ratée prend racine', () => {
+    const { world } = fight({}, 2);
+    world.powers.shield = 99;
+    world.launch();
+    const seed = () => world.sheets.push({ id: 9999, x: world.paddle.x, y: PADDLE_Y - 12, mold: true, seed: true });
+    const until = (type: string) => {
+      for (let i = 0; i < 400; i++) {
+        world.step(STEP);
+        if (world.events.some((e) => e.type === type)) return true;
+      }
+      return false;
+    };
+    seed();
+    world.swing();
+    const hp = world.core!.hp;
+    expect(until('seedHit')).toBe(true);
+    expect(world.core!.hp).toBeLessThan(hp);
+    expect(world.coreGuarded).toBe(false);
+    world.sheets = [{ id: 9998, x: world.paddle.x < 120 ? 220 : 20, y: PADDLE_Y - 12, mold: true, seed: true }];
+    expect(until('root')).toBe(true);
+  });
+
+  it('le dernier boss fait le mort, puis se relève avec un coeur neuf', () => {
+    const { world } = fight({}, 3);
+    world.launch();
+    const kill = () => {
+      for (let i = 0; i < 60 * 60 && world.core!.hp > 0; i++) {
+        if (world.canLaunch) world.launch();
+        world['damage'](world.core!, 1e9, 'ball');
+        world.step(STEP);
+      }
+    };
+    kill();
+    expect(world.events.some((e) => e.type === 'fakeDeath')).toBe(true);
+    expect(world.done).toBe(false);
+    world.events = [];
+    for (let i = 0; i < 6 / STEP && world.asleep > 0; i++) world.step(STEP);
+    expect(world.boss!.name).toBe(CHAPTERS[2].boss.second!.name);
+    expect(world.core!.hp).toBe(world.core!.maxHp);
+    expect(world.events.some((e) => e.type === 'lifeLost')).toBe(false);
+    expect(world.canLaunch).toBe(true);
+    world.launch();
+    kill();
+    expect(world.done).toBe(true);
+  });
+
+  it('un mur vite tombé appelle un renfort, un mur lent non', () => {
+    for (const late of [false, true]) {
+      const level = { ...buildLevel(3, 3, 3, LAYOUTS.find((l) => l.chapter === 3)!.place), shields: 0 };
+      const world = new World(level, computeStats({}), new Rng(1));
+      world.time = late ? 50 : 5;
+      for (const k of [...world.bricks]) world['damage'](k, 1e9, 'ball');
+      world.step(STEP);
+      expect(world.events.some((e) => e.type === 'wave_in')).toBe(!late);
+      if (!late) expect(world.remaining).toBeGreaterThan(20);
     }
   });
 
@@ -844,7 +914,7 @@ describe('synergies', () => {
   it('une famille entière reste jouable et vient vite à bout du dernier chapitre', { timeout: 60000 }, () => {
     for (const f of ids) {
       const owned = Object.fromEntries(itemsOf(f).map((u) => [u.id, u.max]));
-      const level = { ...buildLevel(5, 5, 1, LAYOUTS.find((l) => l.chapter === 3)!.place), hpScale: 10 };
+      const level = { ...buildLevel(5, 5, 1, LAYOUTS.find((l) => l.chapter === 3)!.place), hpScale: 10, waves: [] };
       const r = play(level, computeStats(owned), 3, 200);
       expect(r.done, f).toBe(true);
       expect(r.time, f).toBeLessThan(110);
@@ -858,6 +928,7 @@ describe('alphabet', () => {
     expect(GLYPHS.length).toBe(SIGNS.length);
     expect(new Set(GLYPHS).size).toBe(SIGNS.length);
     for (const g of GLYPHS) expect(g).toMatch(/^([.#]{7}\/){6}[.#]{7}$/);
+    expect([...FREQUENT].sort().join('')).toBe([...SIGNS].sort().join(''));
     expect(signCost('')).toBe(1);
     expect(signCost('ABCDEF')).toBe(3);
     expect(signCost(SIGNS.slice(1))).toBe(12);
@@ -988,7 +1059,7 @@ describe('le mur', () => {
 
   it('chaque page a son image et tient à l\'écran', () => {
     for (const t of INTRO) expect(wrap(t, 26).split('\n').length, t).toBeLessThanOrEqual(4);
-    for (const p of [...AFTER_BOSS, ...VILLAGE, ...LETTER, ...DEFEAT]) {
+    for (const p of [...AFTER_BOSS, ...VILLAGE, ...LETTER, ...DEFEAT, ...TOUR, ...OMENS, ...PORTAL, ...BOTTOM, ...LIFTOFF, ...ENDING]) {
       expect(ART[p.art], p.art).toBeTruthy();
       expect(wrap(p.text.replace(/[{}]/g, ''), 26).split('\n').length, p.text).toBeLessThanOrEqual(9);
     }
@@ -1132,7 +1203,8 @@ describe('façons de jouer', () => {
       const chapter = CHAPTERS[l.chapter - 1];
       const level: LevelDef = { place: PLACES[l.place], rows: l.rows, belts: l.belts ?? {}, ballSpeed: chapter.ballSpeed[2], hpScale: l.chapter === 1 ? 1 : 1.5, shields: 0, boss: null };
       const times = [1, 2, 3].map((seed) => play(level, computeStats({}), seed, 0, 200)).map((r) => (r.done ? r.time : 999));
-      if (median(times) > 105) slow.push(`${l.place} ${l.rows[0]} ${times.map(Math.round)}`);
+      // Les caisses tombent moins souvent : un niveau nu dure un peu plus longtemps.
+      if (median(times) > 110) slow.push(`${l.place} ${l.rows[0]} ${times.map(Math.round)}`);
     }
     expect(slow).toEqual([]);
   });

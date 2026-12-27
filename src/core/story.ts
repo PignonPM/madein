@@ -20,6 +20,11 @@ export const ART: Record<string, string> = {
   livre: 'O0,0,60,40 o0,0,60,2 w8,6,21,28 w31,6,21,28 g29,6,2,28 r13,11,8,8 n16,9,3,2 c14,24,2,4 c17,24,4,2 y38,11,8,8 y41,9,2,12 y36,14,12,2 c39,24,4,2 c44,23,2,5',
   lettre: 't0,0,60,40 T0,34,60,6 O6,5,5,3 O5,6,1,2 O6,8,1,5 O8,8,1,2 O10,8,1,2 R15,9,5,3 R14,10,1,2 R15,12,1,5 R17,12,1,2 R19,12,1,2 b24,4,5,3 b23,5,1,2 b24,7,1,5 b26,7,1,2 b28,7,1,2 O33,8,5,3 O32,9,1,2 O33,11,1,5 O35,11,1,2 O37,11,1,2 N42,5,5,3 N41,6,1,2 N42,8,1,5 N44,8,1,2 N46,8,1,2 O51,9,5,3 O50,10,1,2 O51,12,1,5 O53,12,1,2 O55,12,1,2 O10,20,5,3 O9,21,1,2 O10,23,1,5 O12,23,1,2 O14,23,1,2 B20,18,5,3 B19,19,1,2 B20,21,1,5 B22,21,1,2 B24,21,1,2 R29,21,5,3 R28,22,1,2 R29,24,1,5 R31,24,1,2 R33,24,1,2 b38,18,5,3 b37,19,1,2 b38,21,1,5 b40,21,1,2 b42,21,1,2 O48,20,5,3 O47,21,1,2 O48,23,1,5 O50,23,1,2 O52,23,1,2',
   village: 'k0,0,60,40 B0,0,60,22 w6,4,1,1 w50,6,1,1 w28,3,1,1 T0,26,60,14 O2,14,14,12 o2,14,14,2 k7,19,4,7 O44,13,14,13 o44,13,14,2 k49,18,4,8 O26,33,8,2 o27,26,6,7 y28,28,4,5 w29,31,2,2 k18,22,4,4 k17,26,6,6 k38,22,4,4 k37,26,6,6 t18,25,4,1 t38,25,4,1',
+  atelier: 'T0,0,60,40 t0,0,60,30 G4,6,24,2 r7,8,3,10 o13,8,3,8 g19,8,3,12 b24,8,2,7 G34,6,22,2 w37,9,5,5 y45,9,5,5 O6,24,48,4 o6,24,48,1 O10,28,4,10 O46,28,4,10 g18,20,12,4 w20,18,8,2 r36,20,6,4 k0,36,60,4',
+  porte: 'k0,0,60,40 T0,30,60,10 P20,4,20,28 P16,10,4,16 P40,10,4,16 p22,6,16,24 p19,12,3,12 p38,12,3,12 k25,9,10,18 k22,13,3,10 k35,13,3,10 P28,12,4,12 w30,15,1,2 w27,20,1,1 w33,18,1,1 w8,8,1,1 w50,12,1,1 w12,26,1,1 w48,26,1,1',
+  fabrique: 'k0,0,60,40 G0,0,60,4 g6,4,4,18 g24,4,4,14 g44,4,4,20 G2,20,14,8 o4,22,4,4 G20,16,14,10 r22,18,10,3 G38,22,18,8 y41,24,4,4 y49,24,4,4 g0,32,60,3 w4,29,3,3 w12,29,3,3 w22,29,3,3 w33,29,3,3 w46,29,3,3 w54,29,3,3 T0,35,60,5',
+  ciel: 'B0,0,60,40 b0,28,60,12 w5,6,1,1 w52,4,1,1 w12,16,1,1 w48,20,1,1 G16,6,28,14 g18,8,24,10 k24,9,12,8 r28,11,4,4 w29,12,1,1 g12,10,4,6 g44,10,4,6 G20,20,3,5 G37,20,3,5 o27,32,6,2',
+  bouton: 'k0,0,60,40 G10,4,40,30 g12,6,36,26 k22,10,16,16 r24,12,12,12 R24,21,12,3 w26,13,4,2 o42,14,3,6 o40,19,7,6 o38,20,2,3',
 };
 
 /** I. Cinématique de début : une légende par plan, dans l'ordre des plans de IntroScene. */
@@ -157,3 +162,49 @@ export const TRACES: Record<string, string> = {
   banque: '{Retraits suspendus.}',
   barrage: '{Zone militaire.}',
 };
+
+/** L'atelier, présenté à la fin de la toute première run. */
+export const TOUR: readonly Page[] = [
+  { art: 'village', text: 'Mémé Batte regarde ton sac. "Tu rapportes de la ferraille ? Suis-moi."' },
+  { art: 'atelier', text: 'Elle ouvre son atelier : des outils, des raquettes, des balles de toutes sortes.' },
+  { art: 'atelier', text: '"Ici, la ferraille devient une meilleure raquette. Ce que tu fabriques reste à toi, même si tu tombes."' },
+];
+
+/** Après le mur, tant que le portail reste fermé. */
+export const OMENS: readonly Page[] = [
+  { art: 'main', text: 'Un air chaud sort du trou. Tout le mur vibre un peu, comme un tambour.' },
+  { art: 'porte', text: 'Le mur vibre plus fort. Derrière, une lumière violette tourne. Encore un coup, et il cède.' },
+];
+
+/** Le portail s'ouvre : vers l'acte 2. */
+export const PORTAL: readonly Page[] = [
+  { art: 'porte', text: 'Au troisième coup, le mur recule. Une porte ronde s\'ouvre dans l\'air, sans gonds.' },
+  { art: 'porte', text: 'Ta raquette tremble. Elle devient quatre : une en bas, une en haut, une de chaque côté.' },
+  { art: 'puits', text: 'Mémé Batte se penche. "C\'est un puits", dit-elle. "Il descend très loin sous nos pieds."' },
+  { art: 'main', text: 'Tu emportes la force des familles qui t\'aident. Puis tu sautes.' },
+];
+
+/** Le Portier tombe : vers l'acte 3. */
+export const BOTTOM: readonly Page[] = [
+  { art: 'porte', text: 'Le Portier s\'arrête. Derrière lui, la porte s\'ouvre sur un bruit énorme.' },
+  { art: 'fabrique', text: 'C\'est une fabrique. Elle est immense, et elle tourne encore. Personne ne la conduit.' },
+  { art: 'fabrique', text: 'Elle fait des balles. Toutes rondes, toutes pareilles. Sous chacune, les mêmes signes : {Made in.}' },
+  { art: 'ciel', text: 'Le plafond a un trou. Tout en haut, une machine brille dans le ciel. Tous les tuyaux d\'eau montent vers elle.' },
+  { art: 'fabrique', text: '"Avec assez de balles, on peut la toucher", dit Mémé Batte. Elle remonte déjà ses manches.' },
+];
+
+/** Le tas suffit : vers l'acte 4. */
+export const LIFTOFF: readonly Page[] = [
+  { art: 'fabrique', text: 'Le tas de balles touche le plafond. On l\'attache sous ta raquette, avec tous les tuyaux.' },
+  { art: 'ciel', text: 'La machine a quatre plaques. Sur chacune, une question des anciens. Aucune n\'a de réponse.' },
+];
+
+/** Fin de l'histoire. */
+export const ENDING: readonly Page[] = [
+  { art: 'ciel', text: 'La machine ne tire plus. Au milieu de son oeil, il y a une petite trappe.' },
+  { art: 'bouton', text: 'Dedans, un bouton. À côté, une main peinte. C\'est la même que sous le Colosse.' },
+  { art: 'bouton', text: 'Tu appuies. Le bruit s\'arrête. On entend le vent, puis l\'eau qui redescend.' },
+  { art: 'puits', text: 'Au matin, le puits est plein et l\'eau est fraîche.' },
+  { art: 'village', text: 'Des gens veulent rallumer la machine. Mémé Batte peint les quatre questions sur la porte. "D\'abord, on répond."' },
+  { art: 'main', text: 'Osselet lance une balle contre le mur. Elle rebondit.' },
+];
